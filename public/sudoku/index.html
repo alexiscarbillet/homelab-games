@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sudoku | Homelab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="#/" aria-label="Homelab Sudoku">
+        <span class="brand-icon" aria-hidden="true">9</span>
+        <span>homelab <strong>sudoku</strong></span>
+      </a>
+      <nav class="nav" id="nav" hidden>
+        <a href="/">&larr; All games</a>
+        <a href="#/" data-nav="home">Puzzles</a>
+        <a href="#/settings" data-nav="settings">Settings</a>
+        <a href="/#rules-sudoku">Rules</a>
+      </nav>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="login" id="view-login" hidden>
+        <h1>Sudoku, six ranks deep.</h1>
+        <p class="muted">From 50 starting numbers down to 22. Every board is saved as you play, per account.</p>
+        <form id="login-form" class="card form">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button primary" type="submit">Sign in</button>
+          <p class="error" id="login-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section id="view-home" hidden>
+        <div id="continue-box" hidden>
+          <h2>Continue</h2>
+          <ul class="continue" id="continue"></ul>
+        </div>
+        <h1>Ranks</h1>
+        <div class="ranks" id="ranks"></div>
+      </section>
+
+      <section id="view-rank" hidden>
+        <a class="back" href="#/">&larr; All ranks</a>
+        <div class="title-row">
+          <h1 id="rank-title"></h1>
+          <button class="button primary" id="next-unsolved" type="button">Next unsolved</button>
+        </div>
+        <p class="muted" id="rank-hint"></p>
+        <div class="filters" id="filters">
+          <button type="button" data-status="unsolved">Unsolved</button>
+          <button type="button" data-status="playing">In progress</button>
+          <button type="button" data-status="solved">Solved</button>
+          <button type="button" data-status="all">All</button>
+        </div>
+        <p class="muted" id="list-count"></p>
+        <div class="tiles" id="tiles"></div>
+      </section>
+
+      <section class="play" id="view-puzzle" hidden>
+        <div class="board-column">
+          <div class="info">
+            <a class="back" id="puzzle-back" href="#/">&larr;</a>
+            <strong id="puzzle-title"></strong>
+            <span class="muted" id="puzzle-meta"></span>
+            <span class="timer" id="timer" aria-label="Time">0:00</span>
+          </div>
+          <div class="grid" id="grid" role="grid" aria-label="Sudoku board"></div>
+          <p class="feedback" id="feedback" role="status"></p>
+        </div>
+        <div class="controls">
+          <div class="pad" id="pad"></div>
+          <div class="actions">
+            <button class="button" id="notes-toggle" type="button" aria-pressed="false">Notes <kbd>N</kbd></button>
+            <button class="button" id="erase" type="button">Erase</button>
+            <button class="button" id="undo" type="button">Undo <kbd>Z</kbd></button>
+            <button class="button" id="hint" type="button">Hint</button>
+            <button class="button quiet" id="restart" type="button">Restart</button>
+            <button class="button primary" id="next" type="button">Next puzzle</button>
+          </div>
+          <p class="muted small">Keys: 1–9, arrows, Backspace, N for notes, Z to undo.</p>
+        </div>
+      </section>
+
+      <section id="view-settings" hidden>
+        <h1>Settings</h1>
+        <div class="card">
+          <h2>Theme</h2>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Theme"></div>
+          <label class="toggle"><input type="checkbox" id="show-mistakes"> Show mistakes in red as I play</label>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Games | Homelab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="/landing.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Homelab Games">
+        <span class="brand-icon" aria-hidden="true">&#9670;</span>
+        <span>homelab <strong>games</strong></span>
+      </a>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="login" id="view-login" hidden>
+        <h1>Games for the household.</h1>
+        <p class="muted">Chess, sudoku, word search, crosswords, hangman, word tiles and tic-tac-toe, with one account for all of them.</p>
+        <form id="login-form" class="card form">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button primary" type="submit">Sign in</button>
+          <p class="error" id="login-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section id="view-games" hidden>
+        <div class="row title-row">
+          <h1>Pick a game</h1>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Colour theme"></div>
+        </div>
+        <div class="games" id="games"></div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

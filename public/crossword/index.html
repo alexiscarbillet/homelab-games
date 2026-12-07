@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Crossword | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Crossword</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Language <select id="lang"></select></label>
+        <label class="field">Theme <select id="theme"></select></label>
+        <label class="field">Size <select id="difficulty"></select></label>
+        <button class="button primary" type="submit">New crossword</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="layout" id="game" hidden>
+        <div class="stack">
+          <div class="row"><strong id="title"></strong><span class="timer" id="timer">0:00</span><span class="muted small" id="saved"></span></div>
+          <div class="cw-grid" id="grid"></div>
+          <p class="card small" id="current-clue">&nbsp;</p>
+          <div class="row">
+            <button class="button" id="check" type="button">Check</button>
+            <button class="button" id="reveal-square" type="button">Reveal square</button>
+            <button class="button" id="reveal-word" type="button">Reveal word</button>
+            <button class="button quiet" id="give-up" type="button">Show the answers</button>
+          </div>
+          <p class="status-line" id="status" role="status"></p>
+          <p class="muted small">Type to fill; click a square twice or press Space to switch across/down; arrows move; Backspace erases.</p>
+        </div>
+        <div class="card cw-clues">
+          <div><h2>Across</h2><ol id="across"></ol></div>
+          <div><h2>Down</h2><ol id="down"></ol></div>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

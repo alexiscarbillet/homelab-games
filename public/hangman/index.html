@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hangman | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Hangman</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Language <select id="lang"></select></label>
+        <label class="field">Theme <select id="theme"></select></label>
+        <label class="field">Difficulty <select id="difficulty"></select></label>
+        <button class="button primary" type="submit">New word</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="layout" id="game" hidden>
+        <div class="stack">
+          <p class="muted" id="title"></p>
+          <div class="hm-word" id="word" aria-live="polite"></div>
+          <div class="keys" id="keys"></div>
+          <p class="status-line" id="status" role="status"></p>
+          <div class="row">
+            <button class="button" id="hint" type="button">Show the clue</button>
+            <span id="clue"></span>
+          </div>
+          <button class="button primary" id="again" type="button" hidden>Next word</button>
+        </div>
+        <div class="card stack">
+          <svg class="hm-figure" viewBox="0 0 200 220" role="img" aria-label="Hangman drawing">
+            <line x1="20" y1="210" x2="140" y2="210"/>
+            <line x1="50" y1="210" x2="50" y2="20"/>
+            <line x1="50" y1="20" x2="130" y2="20"/>
+            <line x1="130" y1="20" x2="130" y2="45"/>
+            <circle class="part" cx="130" cy="65" r="20"/>
+            <line class="part" x1="130" y1="85" x2="130" y2="140"/>
+            <line class="part" x1="130" y1="100" x2="105" y2="125"/>
+            <line class="part" x1="130" y1="100" x2="155" y2="125"/>
+            <line class="part" x1="130" y1="140" x2="110" y2="180"/>
+            <line class="part" x1="130" y1="140" x2="150" y2="180"/>
+          </svg>
+          <p><strong id="lives"></strong></p>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

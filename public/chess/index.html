@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#262421">
+    <title>Chess | Homelab</title>
+    <link rel="stylesheet" href="vendor/chessground.base.css">
+    <link rel="stylesheet" href="vendor/chessground.cburnett.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#/puzzles" aria-label="Homelab Chess">
+        <span class="brand-icon" aria-hidden="true">&#9822;&#xFE0E;</span>
+        <span>homelab <strong>chess</strong></span>
+      </a>
+      <nav class="nav" id="nav" hidden>
+        <a href="/">&larr; All games</a>
+        <a href="#/puzzles" data-nav="puzzles">Puzzles</a>
+        <a href="#/play" data-nav="play">Play <span class="badge" id="your-turn" hidden></span></a>
+        <a href="#/settings" data-nav="settings">Settings</a>
+        <a href="/#rules-chess">Rules</a>
+      </nav>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="login" id="view-login" hidden>
+        <h1>Puzzles and games for the household.</h1>
+        <p class="muted">5,000 positions from the Lichess puzzle database, from mates in one to endgames. Your solved and unsolved puzzles are kept per account.</p>
+        <form id="login-form" class="card form">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button primary" type="submit">Sign in</button>
+          <p class="error" id="login-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section id="view-categories" hidden>
+        <h1>Puzzles</h1>
+        <p class="muted" id="source"></p>
+        <div class="categories" id="categories"></div>
+      </section>
+
+      <section id="view-category" hidden>
+        <a class="back" href="#/puzzles">&larr; All categories</a>
+        <div class="title-row">
+          <h1 id="category-title"></h1>
+          <button class="button primary" id="continue" type="button">Next unsolved</button>
+        </div>
+        <div class="filters" role="tablist" id="filters">
+          <button type="button" data-status="unsolved">Unsolved</button>
+          <button type="button" data-status="failed">Failed</button>
+          <button type="button" data-status="solved">Solved</button>
+          <button type="button" data-status="all">All</button>
+        </div>
+        <p class="muted" id="list-count"></p>
+        <div class="tiles" id="tiles"></div>
+        <div class="pager">
+          <button class="button quiet" id="prev-page" type="button">Previous</button>
+          <button class="button quiet" id="next-page" type="button">More</button>
+        </div>
+        <p class="danger-zone"><button class="button quiet" id="reset-progress" type="button">Reset progress in this category</button></p>
+      </section>
+
+      <section class="play-area" id="view-puzzle" hidden>
+        <div class="board-column">
+          <div class="board" id="puzzle-board"></div>
+        </div>
+        <aside class="panel card">
+          <a class="back" id="puzzle-back" href="#/puzzles">&larr; Category</a>
+          <h1 id="puzzle-title"></h1>
+          <p class="prompt" id="puzzle-prompt"></p>
+          <p class="status-chip" id="puzzle-status"></p>
+          <p class="feedback" id="puzzle-feedback" role="status"></p>
+          <p class="line" id="puzzle-line" hidden></p>
+          <div class="actions">
+            <button class="button" id="hint" type="button">Hint</button>
+            <button class="button" id="solution" type="button">Show solution</button>
+            <button class="button" id="retry" type="button">Retry</button>
+            <button class="button primary" id="next" type="button">Next</button>
+            <button class="button quiet" id="puzzle-flip" type="button" aria-label="Flip board">Flip</button>
+          </div>
+        </aside>
+      </section>
+
+      <section id="view-play" hidden>
+        <h1>Play</h1>
+        <form class="card form new-game" id="new-game">
+          <fieldset>
+            <legend>New game</legend>
+            <label><input type="radio" name="mode" value="local" checked> Same device: two players, one screen</label>
+            <label><input type="radio" name="mode" value="online"> Online against</label>
+            <div class="online-options">
+              <select id="opponent" name="opponent" aria-label="Opponent"></select>
+              <select id="color" name="color" aria-label="Your colour">
+                <option value="random">random colour</option>
+                <option value="white">I play white</option>
+                <option value="black">I play black</option>
+              </select>
+            </div>
+          </fieldset>
+          <button class="button primary" type="submit">Start</button>
+          <p class="error" id="new-game-error" role="alert" hidden></p>
+        </form>
+        <h2>Your games</h2>
+        <ul class="games" id="games"></ul>
+      </section>
+
+      <section class="play-area" id="view-game" hidden>
+        <div class="board-column">
+          <p class="player" id="top-player"></p>
+          <div class="board" id="game-board"></div>
+          <p class="player" id="bottom-player"></p>
+        </div>
+        <aside class="panel card">
+          <a class="back" href="#/play">&larr; Games</a>
+          <p class="feedback" id="game-status" role="status"></p>
+          <ol class="moves" id="moves"></ol>
+          <div class="actions">
+            <button class="button" id="draw" type="button">Offer draw</button>
+            <button class="button" id="decline" type="button" hidden>Decline draw</button>
+            <button class="button" id="undo" type="button" hidden>Take back</button>
+            <button class="button" id="resign" type="button">Resign</button>
+            <button class="button quiet" id="game-flip" type="button">Flip</button>
+            <label class="toggle" id="auto-flip-label" hidden><input type="checkbox" id="auto-flip"> Turn the board after each move</label>
+            <button class="button quiet" id="delete-game" type="button" hidden>Delete game</button>
+          </div>
+        </aside>
+      </section>
+
+      <section id="view-settings" hidden>
+        <h1>Settings</h1>
+        <div class="card">
+          <h2>Board</h2>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Board theme"></div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="promotion" aria-label="Promote to">
+      <form method="dialog" class="promotion">
+        <button value="q" aria-label="Queen"><span class="piece-glyph">&#9819;&#xFE0E;</span></button>
+        <button value="r" aria-label="Rook"><span class="piece-glyph">&#9820;&#xFE0E;</span></button>
+        <button value="b" aria-label="Bishop"><span class="piece-glyph">&#9821;&#xFE0E;</span></button>
+        <button value="n" aria-label="Knight"><span class="piece-glyph">&#9822;&#xFE0E;</span></button>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

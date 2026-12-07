@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Darts 501 | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Darts 501</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Opponent
+          <select id="mode"><option value="computer">Computer</option><option value="local">Players on this device (real board)</option></select>
+        </label>
+        <label class="field" id="level-field">Level
+          <select id="level"><option value="easy">Easy</option><option value="medium">Medium</option><option value="pro">Pro</option></select>
+        </label>
+        <label class="field" id="players-field" hidden>Players (comma-separated, up to 4)
+          <input id="players" value="Player 1, Player 2">
+        </label>
+        <label class="field"><span><input type="checkbox" id="double-out" checked> Double out</span></label>
+        <button class="button primary" type="submit">New game</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="layout" id="game" hidden>
+        <div class="stack">
+          <svg class="dartboard" id="board" viewBox="-200 -200 400 400" role="img" aria-label="Dartboard: tap where the dart lands"></svg>
+          <div class="row">
+            <button class="button" id="miss" type="button">Miss (0)</button>
+            <button class="button" id="undo" type="button">Undo dart</button>
+          </div>
+        </div>
+        <div class="stack">
+          <p class="status-line" id="status" role="status"></p>
+          <div class="card">
+            <p class="muted small" id="visit-label">This visit</p>
+            <div class="darts-visit" id="visit"></div>
+            <p class="small" id="checkout"></p>
+          </div>
+          <div class="darts-players" id="players-board"></div>
+          <button class="button primary" id="again" type="button" hidden>New game</button>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

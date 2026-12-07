@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tic-tac-toe | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Tic-tac-toe</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Opponent
+          <select id="mode"><option value="computer">Computer</option><option value="local">Two players, this device</option></select>
+        </label>
+        <label class="field" id="difficulty-field">Level
+          <select id="difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Unbeatable</option></select>
+        </label>
+        <label class="field" id="first-field">First move
+          <select id="first"><option value="you">You (X)</option><option value="computer">Computer (O)</option></select>
+        </label>
+        <button class="button primary" type="submit">New game</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="stack" id="game" hidden>
+        <p class="status-line" id="status" role="status"></p>
+        <div class="ttt" id="board" role="grid" aria-label="Tic-tac-toe board"></div>
+        <button class="button primary" id="again" type="button" hidden>Play again</button>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

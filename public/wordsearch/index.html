@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Word search | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Word search</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Language <select id="lang"></select></label>
+        <label class="field">Theme <select id="theme"></select></label>
+        <label class="field">Difficulty <select id="difficulty"></select></label>
+        <button class="button primary" type="submit">New puzzle</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="layout" id="game" hidden>
+        <div class="stack">
+          <div class="row"><strong id="title"></strong><span class="timer" id="timer">0:00</span></div>
+          <div class="ws-grid" id="grid" role="grid" aria-label="Letter grid"></div>
+          <p class="muted small">Drag from the first letter to the last, or tap the first letter then the last.</p>
+        </div>
+        <div class="card stack">
+          <h2>Words <span class="muted" id="count"></span></h2>
+          <ul class="ws-words" id="words"></ul>
+          <p class="status-line" id="status" role="status"></p>
+          <button class="button quiet" id="give-up" type="button">Show the answers</button>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

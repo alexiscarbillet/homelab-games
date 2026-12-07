@@ -1,0 +1,35 @@
+{
+  "name": "homelab-games",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --import ./tracing.mjs server.js",
+    "test": "node --test",
+    "user": "node scripts/manage-user.js",
+    "import-legacy": "node scripts/import-legacy.js",
+    "words": "node tools/build-words.mjs",
+    "sudoku:generate": "node tools/sudoku/generate.mjs"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.2",
+    "@opentelemetry/core": "3.1.2",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.302.0",
+    "@opentelemetry/instrumentation": "0.302.0",
+    "@opentelemetry/instrumentation-http": "0.302.0",
+    "@opentelemetry/instrumentation-undici": "0.36.1",
+    "@opentelemetry/resources": "3.1.2",
+    "@opentelemetry/sdk-trace": "3.1.2",
+    "chess.js": "1.4.0",
+    "chessground": "9.2.1"
+  },
+  "devDependencies": {
+    "an-array-of-english-words": "2.0.0",
+    "an-array-of-french-words": "2.0.0",
+    "an-array-of-spanish-words": "2.0.0"
+  }
+}

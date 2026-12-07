@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Word tiles | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Word tiles</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Language <select id="lang"></select></label>
+        <label class="field">Computer <select id="difficulty"></select></label>
+        <button class="button primary" type="submit">New game</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="layout" id="game" hidden>
+        <div class="stack">
+          <div class="tl-board" id="board" aria-label="Board"></div>
+          <div class="tl-rack" id="rack" aria-label="Your tiles"></div>
+          <p class="status-line" id="preview" role="status"></p>
+          <div class="row">
+            <button class="button primary" id="play" type="button">Play</button>
+            <button class="button" id="recall" type="button">Recall</button>
+            <button class="button" id="shuffle" type="button">Shuffle</button>
+            <button class="button" id="hint" type="button">Hint</button>
+            <button class="button" id="exchange" type="button" aria-pressed="false">Exchange</button>
+            <button class="button" id="pass" type="button">Pass</button>
+            <button class="button quiet" id="resign" type="button">Resign</button>
+          </div>
+          <p class="muted small">Click a tile, then a square (or a square, then a tile). Click a tile you placed to take it back. Hint lays the best play it finds on the board for you. A blank asks which letter it stands for. Exchange: press it, pick tiles, press Confirm.</p>
+        </div>
+        <div class="stack">
+          <div class="card tl-scores">
+            <div><span class="muted">You</span><strong id="score-you">0</strong></div>
+            <div><span class="muted">Computer</span><strong id="score-computer">0</strong></div>
+          </div>
+          <p class="muted small" id="bag"></p>
+          <p class="status-line" id="result"></p>
+          <div class="card">
+            <h2>Moves</h2>
+            <ol class="tl-history" id="history" reversed></ol>
+          </div>
+          <details class="card small">
+            <summary>Squares and letters</summary>
+            <p><span class="tile-key DL">DL</span> double letter · <span class="tile-key TL">TL</span> triple letter · <span class="tile-key DW">DW</span> double word · <span class="tile-key TW">TW</span> triple word. Using all 7 tiles in one play: +50.</p>
+            <p id="letter-values"></p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <dialog id="blank-dialog">
+      <form method="dialog" class="stack">
+        <h2>Which letter is the blank?</h2>
+        <div class="letter-picker" id="blank-letters"></div>
+        <button class="button quiet" value="cancel">Cancel</button>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

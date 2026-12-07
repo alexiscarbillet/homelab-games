@@ -1,0 +1,7 @@
+node_modules/
+data/*.sqlite*
+data/import/
+# The Lichess puzzle download stays local: the app needs only data/chess/puzzles.json
+# (tools/chess/import-lichess.js).
+*.csv.zst
+__pycache__/

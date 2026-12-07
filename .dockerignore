@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+data/*.sqlite*
+data/import
+node_modules
+tests
+tools
+*.pdf
+*.md

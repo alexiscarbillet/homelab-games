@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Number target | Homelab Games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="light">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <span class="crumb">Number target</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button class="button quiet" id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Large numbers
+          <select id="large"><option value="0">None</option><option value="1" selected>One</option><option value="2">Two</option><option value="3">Three</option><option value="4">Four</option></select>
+        </label>
+        <label class="field">Clock
+          <select id="seconds"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="0">No clock</option></select>
+        </label>
+        <button class="button primary" type="submit">New round</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="stack" id="game" hidden>
+        <div class="nt-head">
+          <div class="nt-target" id="target" aria-label="Target"></div>
+          <div class="nt-clock" id="clock"></div>
+        </div>
+        <div class="nt-numbers" id="numbers" aria-label="Your numbers"></div>
+        <div class="nt-ops" id="ops">
+          <button type="button" data-op="+">+</button>
+          <button type="button" data-op="-">&minus;</button>
+          <button type="button" data-op="*">&times;</button>
+          <button type="button" data-op="/">&divide;</button>
+        </div>
+        <ol class="nt-steps" id="steps"></ol>
+        <div class="row">
+          <button class="button" id="undo" type="button">Undo step</button>
+          <button class="button" id="reset" type="button">Start over</button>
+          <button class="button primary" id="answer" type="button">Answer with selected number</button>
+        </div>
+        <p class="muted small">Pick a number, an operation, then another number: the result becomes a new number. To answer, select the number closest to the target.</p>
+        <p class="status-line" id="status" role="status"></p>
+        <div class="card" id="solution" hidden></div>
+        <button class="button primary" id="again" type="button" hidden>Next round</button>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>
