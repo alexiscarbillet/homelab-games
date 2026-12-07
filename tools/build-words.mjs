@@ -4,9 +4,11 @@
 //   data/words/<lang>.json    alphabet, number of tiles and points per letter
 // Tile counts and points come from how often each letter appears in the language's words of up
 // to 8 letters: common letters get more tiles and fewer points. Usage: node tools/build-words.mjs
+// With --check (CI) nothing is written: exit 1 if the committed files hold different content.
+// The .gz files are compared decompressed, because gzip bytes vary with the OS and zlib build.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { LANGS, isPlain, normalize } from "../src/words/lang.js";
 
 const require = createRequire(import.meta.url);
@@ -14,6 +16,20 @@ const SOURCES = { en: "an-array-of-english-words", fr: "an-array-of-french-words
 const LETTER_TILES = 98;   // plus 2 blanks: 100 tiles
 const BLANKS = 2;
 const out = (name) => new URL(`../data/words/${name}`, import.meta.url);
+const CHECK = process.argv.includes("--check");
+let stale = 0;
+
+function check(name, text, gz) {
+  let current = null;
+  try {
+    const bytes = readFileSync(out(name));
+    current = (gz ? gunzipSync(bytes) : bytes).toString("utf8");
+  } catch { /* missing file: stale */ }
+  if (current !== text) {
+    console.error(`data/words/${name} is out of date: run node tools/build-words.mjs`);
+    stale += 1;
+  }
+}
 
 function points(frequency) {
   // ~8% (E, A) -> 1 point; every halving of the frequency adds about a point; rare letters jump.
@@ -69,8 +85,17 @@ for (const [lang, { alphabet }] of Object.entries(LANGS)) {
     words: sorted.length,
     source: SOURCES[lang]
   };
-  writeFileSync(out(`${lang}.txt.gz`), gzipSync(`${sorted.join("\n")}\n`, { level: 9 }));
-  writeFileSync(out(`${lang}.json`), `${JSON.stringify(tiles, null, 2)}\n`);
+  const list = `${sorted.join("\n")}\n`;
+  const json = `${JSON.stringify(tiles, null, 2)}\n`;
+  if (CHECK) {
+    check(`${lang}.txt.gz`, list, true);
+    check(`${lang}.json`, json, false);
+  } else {
+    writeFileSync(out(`${lang}.txt.gz`), gzipSync(list, { level: 9 }));
+    writeFileSync(out(`${lang}.json`), json);
+  }
   console.log(lang, sorted.length, "words;",
     [...alphabet].map((ch) => `${ch}${tiles.counts[ch]}/${tiles.points[ch]}`).join(" "));
 }
+
+if (stale) process.exit(1);
