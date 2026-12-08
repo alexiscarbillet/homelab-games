@@ -28,9 +28,9 @@ async function api(path, { method = "GET", body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && path !== "api/login") {
+  if (response.status === 401) {
     signedOut();
-    throw new Error("Please sign in again.");
+    throw new Error(data.error ?? "Open this page with your personal lab certificate.");
   }
   if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status}).`);
   return data;
@@ -523,25 +523,6 @@ async function route() {
 }
 
 function wire() {
-  $("login-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    $("login-error").hidden = true;
-    try {
-      const { user } = await api("api/login", {
-        method: "POST", body: { username: $("username").value, password: $("password").value }
-      });
-      $("password").value = "";
-      signedIn(user);
-      route();
-    } catch (error) {
-      $("login-error").textContent = error.message;
-      $("login-error").hidden = false;
-    }
-  });
-  $("logout").addEventListener("click", async () => {
-    await api("api/logout", { method: "POST", body: {} }).catch(() => {});
-    signedOut();
-  });
   $("filters").addEventListener("click", (event) => {
     const status = event.target.closest("button")?.dataset.status;
     if (status) showCategory(state.list.category, status).catch((error) => toast(error.message));

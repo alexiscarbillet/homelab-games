@@ -66,37 +66,12 @@ async function show() {
     render(user, games);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    $("#login-error").textContent = error.message;
     $("#view-login").hidden = false;
     $("#view-games").hidden = true;
     $("#user-tools").hidden = true;
-    $("#username").focus();
   }
 }
-
-$("#login-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const error = $("#login-error");
-  error.hidden = true;
-  try {
-    await api("api/login", { method: "POST", body: { username: $("#username").value, password: $("#password").value } });
-    $("#password").value = "";
-    // Back to the game that sent us here (only a game path of this site).
-    const next = new URLSearchParams(location.search).get("next");
-    if (next && /^\/[a-z]+\/$/.test(next)) location.href = next;
-    else {
-      await show();
-      rulesFromHash();
-    }
-  } catch (failure) {
-    error.textContent = failure.message;
-    error.hidden = false;
-  }
-});
-
-$("#logout").addEventListener("click", async () => {
-  await api("api/logout", { method: "POST", body: {} }).catch(() => {});
-  await show();
-});
 
 // /#rules-<game> opens that game's rules (linked from the chess and sudoku pages).
 function rulesFromHash() {

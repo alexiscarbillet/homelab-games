@@ -1,17 +1,18 @@
 // homelab-games: one server, one account database, every game under its own path.
 //   /                      landing page: sign in, pick a game
 //   /<game>/               the game's page; its API under /<game>/api/
-//   /api/login|logout|me   shared (also answered under every /<game>/api/, so each game's page
-//                          works with relative URLs); one session cookie for all games
-//   /healthz, /metrics
+//   /api/me                shared (also answered under every /<game>/api/, so each game's page
+//                          works with relative URLs)
+//   /healthz, /metrics     (/metrics moves to METRICS_PORT when that is set)
+// The person is the name on their lab certificate (identity.js, homelab-docs app-identity.md):
+// everyone has the same rights, the name only says whose progress and settings these are. An
+// account starts on the person's first visit.
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BOARD_THEMES, THEMES, createDatabase, defaultDatabasePath } from "./database.js";
-import { DUMMY_PASSWORD_HASH, normalizeUsername, verifyPassword } from "./passwords.js";
-import {
-  HttpError, dbMetrics, gauges, logError, loginLimiter, readJson, sendJson, sendMetrics, sessions, staticFiles
-} from "./http.js";
+import { BOARD_THEMES, THEMES, createDatabase, defaultDatabasePath, ensureUser } from "./database.js";
+import { authzMetrics, identityFromRequest, recordDenied } from "./identity.js";
+import { HttpError, dbMetrics, gauges, logError, readJson, sendJson, sendMetrics, staticFiles } from "./http.js";
 import { chess } from "./chess/routes.js";
 import { sudoku } from "./sudoku/routes.js";
 import { playGame, playMetrics } from "./plays.js";
@@ -39,24 +40,31 @@ const GAME_PATH = /^\/([a-z]+)(\/.*)?$/;
 export function createApp({
   dbPath = defaultDatabasePath(),
   clock = () => new Date(),
-  secureCookie = process.env.COOKIE_SECURE === "true" ||
-    (process.env.COOKIE_SECURE !== "false" && process.env.NODE_ENV === "production")
+  env = process.env
 } = {}) {
   const database = createDatabase(dbPath);
   const context = { database, clock, root: ROOT };
   const plays = [wordsearch, crossword, hangman, tiles, tictactoe, numbers, darts].map((engine) => playGame(engine, context));
   const games = new Map([chess(context), sudoku(context), ...plays].map((g) => [g.id, g]));
-  const auth = sessions({
-    database, cookieName: "games_session", secureCookie, clock, columns: ["theme", "show_mistakes", "board_theme"]
-  });
-  const limiter = loginLimiter(clock);
+  // With METRICS_PORT set, /metrics is served only there (createMetricsServer): the app port is
+  // reachable through the ingress.
+  const separateMetrics = Boolean(env.METRICS_PORT);
   const sendLanding = staticFiles(LANDING);
   const sendGameFile = new Map([...games].map(([id, game]) => [id, staticFiles(game.static)]));
-  auth.purge();
+
+  function requireUser(request, action) {
+    const identity = identityFromRequest(request, env);
+    if (!identity) {
+      const path = new URL(request.url, "http://localhost").pathname;
+      recordDenied({ reason: "unauthenticated", action, path });
+      throw new HttpError(401, "Open this page with your personal lab certificate.");
+    }
+    return { ...ensureUser(database, identity.user, clock()), role: identity.role };
+  }
 
   // One shape for every page: chess reads boardTheme, sudoku theme and showMistakes.
   const me = (user) => ({
-    id: user.id, username: user.username, theme: user.theme,
+    id: user.id, username: user.username, role: user.role, theme: user.theme,
     showMistakes: user.show_mistakes === 1, boardTheme: user.board_theme
   });
 
@@ -73,23 +81,9 @@ export function createApp({
       ...gauges("chess", [["users", "Accounts.", users]]),
       ...gauges("sudoku", [["users", "Accounts.", users]]),
       ...[...games.values()].flatMap((g) => g.metrics()),
-      ...playMetrics(database, plays)
+      ...playMetrics(database, plays),
+      authzMetrics().trimEnd()
     ];
-  }
-
-  async function login(request, response) {
-    const key = request.socket.remoteAddress ?? "unknown";
-    limiter.check(key);
-    const payload = await readJson(request);
-    const username = normalizeUsername(payload.username);
-    const password = typeof payload.password === "string" && payload.password.length <= 256 ? payload.password : "";
-    const user = username
-      ? database.prepare("SELECT id, username, password_hash, theme, show_mistakes, board_theme FROM users WHERE username = ?").get(username)
-      : null;
-    const valid = await verifyPassword(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
-    limiter.record(key, Boolean(user && valid));
-    if (!user || !valid) throw new HttpError(401, "Username or password is incorrect.");
-    return sendJson(response, 200, { user: me(user) }, { "Set-Cookie": auth.create(user.id) });
   }
 
   async function settings(request, response, user) {
@@ -110,17 +104,12 @@ export function createApp({
   // The API calls every page shares; `path` is the part after /api. Returns false if not one.
   async function shared(request, response, path) {
     const method = request.method;
-    if (method === "POST" && path === "/login") return await login(request, response) ?? true;
-    if (method === "POST" && path === "/logout") {
-      sendJson(response, 200, { loggedOut: true }, { "Set-Cookie": auth.destroy(request) });
-      return true;
-    }
     if (method === "GET" && path === "/me") {
-      sendJson(response, 200, { user: me(auth.require(request)) });
+      sendJson(response, 200, { user: me(requireUser(request, "me.read")) });
       return true;
     }
     if (method === "PUT" && path === "/me/settings") {
-      await settings(request, response, auth.require(request));
+      await settings(request, response, requireUser(request, "settings.write"));
       return true;
     }
     return false;
@@ -139,11 +128,14 @@ export function createApp({
         database.prepare("SELECT 1").get();
         return sendJson(response, 200, { status: "ok" });
       }
-      if (request.method === "GET" && pathname === "/metrics") return sendMetrics(response, metrics());
+      if (request.method === "GET" && pathname === "/metrics") {
+        if (separateMetrics) return sendJson(response, 404, { error: "Not found." });
+        return sendMetrics(response, metrics());
+      }
       if (request.method === "GET" && sendLanding(response, pathname, request)) return;
       if (pathname.startsWith("/api/")) {
         if (await shared(request, response, pathname.slice(4))) return;
-        if (request.method === "GET" && pathname === "/api/overview") return overview(response, auth.require(request));
+        if (request.method === "GET" && pathname === "/api/overview") return overview(response, requireUser(request, "overview.read"));
         return sendJson(response, 404, { error: "Not found." });
       }
 
@@ -158,7 +150,7 @@ export function createApp({
       if (request.method === "GET" && sendGameFile.get(game.id)(response, rest, request)) return;
       if (!rest.startsWith("/api/")) return sendJson(response, 404, { error: "Not found." });
       if (await shared(request, response, rest.slice(4))) return;
-      const user = auth.require(request);
+      const user = requireUser(request, `${game.id}.api`);
       const local = new URL(`${rest}${url.search}`, "http://localhost");
       const handled = await game.api(request, response, local, user);
       if (handled === null) sendJson(response, 404, { error: "Not found." });
@@ -170,24 +162,27 @@ export function createApp({
     }
   });
 
-  const maintenance = setInterval(() => {
-    try {
-      auth.purge();
-      limiter.prune();
-    } catch (error) {
-      logError("maintenance_failed", error, { method: "TIMER", url: "/" });
-    }
-  }, 24 * 60 * 60 * 1000);
-  maintenance.unref();
   // Chess event streams never end on their own: end them first so server.close() can finish.
   const close = server.close.bind(server);
   server.close = (callback) => {
     for (const game of games.values()) game.close?.();
     return close(callback);
   };
-  server.on("close", () => {
-    clearInterval(maintenance);
-    database.close();
-  });
+  server.on("close", () => database.close());
+  server.metrics = metrics;
   return server;
+}
+
+// /metrics alone, on METRICS_PORT: only vmagent and the host may reach it (homelab-app chart).
+export function createMetricsServer(app) {
+  return createServer((request, response) => {
+    try {
+      const { pathname } = new URL(request.url, "http://localhost");
+      if (request.method === "GET" && pathname === "/metrics") return sendMetrics(response, app.metrics());
+      sendJson(response, 404, { error: "Not found." });
+    } catch (error) {
+      logError("metrics_failed", error, request);
+      if (!response.headersSent) sendJson(response, 500, { error: "Internal server error." });
+    }
+  });
 }

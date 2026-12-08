@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { hashPassword, normalizeUsername, validatePassword } from "./passwords.js";
 
 // theme: the site and word games (and sudoku); board_theme: the chess board squares.
 export const THEMES = ["light", "dark", "paper", "mint"];
@@ -30,18 +29,13 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      -- Unused since certificate sign-in ('!certificate'); kept so existing databases need no
+      -- table rebuild.
       password_hash TEXT NOT NULL,
       theme TEXT NOT NULL DEFAULT 'light' CHECK(theme IN (${list(THEMES)})),
       show_mistakes INTEGER NOT NULL DEFAULT 1 CHECK(show_mistakes IN (0, 1)),
       board_theme TEXT NOT NULL DEFAULT 'brown' CHECK(board_theme IN (${list(BOARD_THEMES)})),
       created_at TEXT NOT NULL
-    ) STRICT;
-
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TEXT NOT NULL,
-      expires_at TEXT NOT NULL
     ) STRICT;
 
     -- Chess: one row per user and puzzle tried. solved_at: first solve (kept when a later try fails).
@@ -117,7 +111,8 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       finished_at TEXT
     ) STRICT;
 
-    CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);
+    -- Password sessions, replaced by certificate sign-in.
+    DROP TABLE IF EXISTS sessions;
     CREATE INDEX IF NOT EXISTS chess_games_white_idx ON chess_games(white_id, status, updated_at);
     CREATE INDEX IF NOT EXISTS chess_games_black_idx ON chess_games(black_id, status, updated_at);
     CREATE INDEX IF NOT EXISTS sudoku_progress_recent_idx ON sudoku_progress(user_id, status, updated_at);
@@ -126,38 +121,14 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
   return database;
 }
 
-export async function createLocalUser(database, usernameValue, password) {
-  const username = normalizeUsername(usernameValue);
-  if (!username) {
-    throw new Error("Usernames must be 3-32 letters, numbers, dots, underscores, or hyphens.");
-  }
-  validatePassword(password);
-  if (database.prepare("SELECT 1 FROM users WHERE username = ?").get(username)) {
-    throw new Error("That username already exists.");
-  }
-
-  const id = randomUUID();
-  const passwordHash = await hashPassword(password);
+// The account for a certificate name, created on the person's first visit (homelab-docs
+// app-identity.md). Returns the users row with the columns the pages need.
+export function ensureUser(database, username, now = new Date()) {
   database.prepare(`
-    INSERT INTO users(id, username, password_hash, created_at)
-    VALUES (?, ?, ?, ?)
-  `).run(id, username, passwordHash, new Date().toISOString());
-  return { id, username };
-}
-
-export async function resetLocalPassword(database, usernameValue, password) {
-  const username = normalizeUsername(usernameValue);
-  if (!username) {
-    throw new Error("Provide a valid username.");
-  }
-  validatePassword(password);
-  const user = database.prepare("SELECT id FROM users WHERE username = ?").get(username);
-  if (!user) {
-    throw new Error("User not found.");
-  }
-
-  const passwordHash = await hashPassword(password);
-  database.prepare("UPDATE users SET password_hash = ? WHERE id = ?")
-    .run(passwordHash, user.id);
-  database.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+    INSERT INTO users(id, username, password_hash, created_at) VALUES (?, ?, '!certificate', ?)
+    ON CONFLICT(username) DO NOTHING
+  `).run(randomUUID(), username, now.toISOString());
+  return database.prepare(
+    "SELECT id, username, theme, show_mistakes, board_theme FROM users WHERE username = ?"
+  ).get(username);
 }

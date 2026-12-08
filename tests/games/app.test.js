@@ -5,18 +5,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createApp } from "../../src/app.js";
-import { createDatabase, createLocalUser } from "../../src/database.js";
+import { createDatabase, ensureUser } from "../../src/database.js";
 
-const PASSWORD = "correct horse battery staple";
+// Traefik's passTLSClientCert header for a personal certificate (src/identity.js).
+const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
+const certificate = (name, role = "member") => encodeURIComponent(`Subject="OU=${role},CN=${name}"`);
 const PLAY_GAMES = ["wordsearch", "crossword", "hangman", "tiles", "tictactoe", "numbers", "darts"];
 
 async function startApp(t) {
   const directory = await mkdtemp(join(tmpdir(), "homelab-games-test-"));
   const dbPath = join(directory, "games.sqlite");
   const database = createDatabase(dbPath);
-  for (const username of ["alex", "sam"]) await createLocalUser(database, username, PASSWORD);
+  for (const username of ["alex", "sam"]) ensureUser(database, username);
   database.close();
-  const server = createApp({ dbPath, secureCookie: false });
+  const server = createApp({ dbPath, env: { IDENTITY_REQUIRED: "true" } });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
@@ -27,18 +29,20 @@ async function startApp(t) {
 }
 
 function client(base) {
-  let cookie = null;
+  let who = null;
   const call = async (path, { method = "GET", body } = {}) => {
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (cookie) headers.Cookie = cookie;
+    if (who) headers[CERT_HEADER] = certificate(who);
     const response = await fetch(`${base}${path}`, { method, headers, redirect: "manual", body: body === undefined ? undefined : JSON.stringify(body) });
-    const setCookie = response.headers.get("set-cookie");
-    if (setCookie) cookie = setCookie.split(";")[0];
     const type = response.headers.get("content-type") ?? "";
     return { status: response.status, headers: response.headers, body: type.includes("json") ? await response.json() : await response.text() };
   };
-  call.login = (username) => call("/api/login", { method: "POST", body: { username, password: PASSWORD } });
+  // The first request with a certificate starts the account.
+  call.login = (username) => {
+    who = username;
+    return call("/api/me");
+  };
   return call;
 }
 
@@ -56,8 +60,9 @@ test("one sign-in for every game, landing page and static files", async (t) => {
   assert.equal((await alex("/hangman/api/current")).status, 401);
   assert.equal((await alex("/nope/")).status, 404);
 
-  // Signing in on one game's page signs in everywhere (one cookie, Path=/).
-  assert.equal((await alex("/sudoku/api/login", { method: "POST", body: { username: "alex", password: PASSWORD } })).status, 200);
+  // The certificate works on every game's page.
+  assert.equal((await alex.login("alex")).status, 200);
+  assert.equal((await alex("/sudoku/api/me")).body.user.username, "alex");
   const overview = await alex("/api/overview");
   assert.equal(overview.status, 200);
   assert.deepEqual(Object.keys(overview.body.games).sort(), ["chess", "sudoku", ...PLAY_GAMES].sort());
@@ -77,8 +82,6 @@ test("one sign-in for every game, landing page and static files", async (t) => {
   assert.equal(settings.body.user.theme, "dark");
   assert.equal(settings.body.user.boardTheme, "ice");
   assert.equal((await alex("/api/me/settings", { method: "PUT", body: { theme: "neon" } })).status, 400);
-  assert.equal((await alex("/api/logout", { method: "POST", body: {} })).status, 200);
-  assert.equal((await alex("/api/me")).status, 401);
 });
 
 test("play games: create, move, give up, stats and privacy", async (t) => {

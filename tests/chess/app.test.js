@@ -5,17 +5,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createApp } from "../../src/app.js";
-import { createDatabase, createLocalUser } from "../../src/database.js";
+import { createDatabase, ensureUser } from "../../src/database.js";
 
-const PASSWORD = "correct horse battery staple";
+// Traefik's passTLSClientCert header for a personal certificate (src/identity.js).
+const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
+const certificate = (name, role = "member") => encodeURIComponent(`Subject="OU=${role},CN=${name}"`);
 
 async function startApp(t, users = ["alex", "sam"]) {
   const directory = await mkdtemp(join(tmpdir(), "homelab-chess-test-"));
   const dbPath = join(directory, "chess.sqlite");
   const database = createDatabase(dbPath);
-  for (const username of users) await createLocalUser(database, username, PASSWORD);
+  for (const username of users) ensureUser(database, username);
   database.close();
-  const server = createApp({ dbPath, secureCookie: false });
+  const server = createApp({ dbPath, env: { IDENTITY_REQUIRED: "true" } });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
@@ -26,21 +28,23 @@ async function startApp(t, users = ["alex", "sam"]) {
 }
 
 function client(baseUrl) {
-  let cookie = null;
+  let who = null;
   const call = async (path, { method = "GET", body } = {}) => {
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (cookie) headers.Cookie = cookie;
+    if (who) headers[CERT_HEADER] = certificate(who);
     const response = await fetch(`${baseUrl}${path}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body)
     });
-    const setCookie = response.headers.get("set-cookie");
-    if (setCookie) cookie = setCookie.split(";")[0];
     const type = response.headers.get("content-type") ?? "";
     return { status: response.status, headers: response.headers, body: type.includes("json") ? await response.json() : await response.text() };
   };
-  call.login = (username) => call("/chess/api/login", { method: "POST", body: { username, password: PASSWORD } });
-  call.cookie = () => cookie;
+  // The first request with a certificate starts the account.
+  call.login = (username) => {
+    who = username;
+    return call("/chess/api/me");
+  };
+  call.headers = () => ({ [CERT_HEADER]: certificate(who) });
   return call;
 }
 
@@ -79,7 +83,7 @@ test("sign in, settings and the static app", async (t) => {
     assert.equal((await alex(path)).status, 200, path);
   }
   const bad = client(base);
-  assert.equal((await bad("/chess/api/login", { method: "POST", body: { username: "alex", password: "wrong password!" } })).status, 401);
+  assert.equal((await bad("/chess/api/me")).status, 401);
 });
 
 test("puzzle progress is remembered per user", async (t) => {
@@ -127,7 +131,7 @@ test("an online game: turns, live updates, checkmate", async (t) => {
 
   const controller = new AbortController();
   t.after(() => controller.abort());
-  const stream = await fetch(`${base}/chess/api/events`, { headers: { Cookie: sam.cookie() }, signal: controller.signal });
+  const stream = await fetch(`${base}/chess/api/events`, { headers: sam.headers(), signal: controller.signal });
   assert.equal(stream.headers.get("content-type"), "text/event-stream; charset=utf-8");
   const reader = stream.body.getReader();
   const decoder = new TextDecoder();

@@ -30,9 +30,8 @@ export async function api(path, { method = "GET", body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && !path.endsWith("api/login") && !location.pathname.match(/^\/$/)) {
-    location.href = `/?next=${encodeURIComponent(location.pathname)}`;
-  }
+  // No personal certificate: the landing page says how to get in.
+  if (response.status === 401 && location.pathname !== "/") location.href = "/";
   if (!response.ok) throw new ApiError(response.status, data.error ?? `Request failed (${response.status}).`);
   return data;
 }
@@ -56,10 +55,6 @@ export async function start() {
   applyTheme(user);
   $("#user-name").textContent = user.username;
   $("#user-tools").hidden = false;
-  $("#logout").addEventListener("click", async () => {
-    await api("api/logout", { method: "POST", body: {} }).catch(() => {});
-    location.href = "/";
-  });
   return user;
 }
 

@@ -6,19 +6,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createApp } from "../../src/app.js";
-import { createDatabase, createLocalUser } from "../../src/database.js";
+import { createDatabase, ensureUser } from "../../src/database.js";
 import { RANKS, generate, random, rankOf, respects, solve } from "../../src/sudoku/sudoku.js";
 
-const PASSWORD = "correct horse battery staple";
+// Traefik's passTLSClientCert header for a personal certificate (src/identity.js).
+const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
+const certificate = (name, role = "member") => encodeURIComponent(`Subject="OU=${role},CN=${name}"`);
 const { puzzles } = JSON.parse(readFileSync(new URL("../../data/sudoku/puzzles.json", import.meta.url), "utf8"));
 
 async function startApp(t, users = ["alex", "sam"]) {
   const directory = await mkdtemp(join(tmpdir(), "homelab-sudoku-test-"));
   const dbPath = join(directory, "sudoku.sqlite");
   const database = createDatabase(dbPath);
-  for (const username of users) await createLocalUser(database, username, PASSWORD);
+  for (const username of users) ensureUser(database, username);
   database.close();
-  const server = createApp({ dbPath, secureCookie: false });
+  const server = createApp({ dbPath, env: { IDENTITY_REQUIRED: "true" } });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
@@ -29,18 +31,20 @@ async function startApp(t, users = ["alex", "sam"]) {
 }
 
 function client(baseUrl) {
-  let cookie = null;
+  let who = null;
   const call = async (path, { method = "GET", body } = {}) => {
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (cookie) headers.Cookie = cookie;
+    if (who) headers[CERT_HEADER] = certificate(who);
     const response = await fetch(`${baseUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    const setCookie = response.headers.get("set-cookie");
-    if (setCookie) cookie = setCookie.split(";")[0];
     const type = response.headers.get("content-type") ?? "";
     return { status: response.status, headers: response.headers, body: type.includes("json") ? await response.json() : await response.text() };
   };
-  call.login = (username) => call("/sudoku/api/login", { method: "POST", body: { username, password: PASSWORD } });
+  // The first request with a certificate starts the account.
+  call.login = (username) => {
+    who = username;
+    return call("/sudoku/api/me");
+  };
   return call;
 }
 

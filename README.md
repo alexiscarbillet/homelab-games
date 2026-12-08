@@ -24,24 +24,36 @@ which Lichess releases under CC0 (public domain).
 
 ```sh
 npm ci --ignore-scripts
-GAMES_USER_PASSWORD='use-a-unique-secret-of-your-own' npm run user -- add alex
-npm start                       # http://localhost:8080
+DEV_IDENTITY=member:alice npm start   # http://localhost:8080, signed in as alice
 npm test
 ```
 
-`DB_PATH` (default `./data/games.sqlite`), `PORT`, `HOST`, `COOKIE_SECURE` as in the other
-homelab apps. Reset a password (and sign that user out everywhere) with
-`npm run user -- password <name>`. In the cluster:
-`kubectl -n apps exec -it deploy/games -- env GAMES_USER_PASSWORD='…' node scripts/manage-user.js add <name>`.
+`DB_PATH` (default `./data/games.sqlite`), `PORT`, `HOST` as in the other homelab apps.
+
+## Sign-in
+
+There are no passwords: the person is the name on their lab client certificate
+(`src/identity.js`, homelab-docs `docs/app-identity.md`). Traefik checks the certificate and
+passes its name and role in `X-Forwarded-Tls-Client-Cert-Info`; the app trusts that header only
+when `IDENTITY_REQUIRED=true`, which the homelab-app chart sets together with a network policy
+that lets only Traefik reach the app port. Locally, `DEV_IDENTITY=<admin|member>:<name>` stands
+in for the certificate.
+
+Everyone has the same rights (the `admin` and `member` roles play alike): the name only says
+whose progress and settings these are. An account starts on the person's first visit, so a chess
+opponent appears in `players` once they have opened the site. A request without a personal
+certificate gets 401 and counts in `homelab_authz_denied_total`.
+
+With `METRICS_PORT` set (the chart uses 9464), `/metrics` is served only on that port, which only
+vmagent and the host can reach; the app port answers it with 404.
 
 ## How it fits together
 
 No framework: Node 24 with its built-in SQLite, plain JavaScript pages under a strict
 Content-Security-Policy (`script-src 'self'`, no inline styles or scripts).
 
-- `src/app.js` routes `/<game>/...` to each game; `/api/login|logout|me|me/settings` are shared
-  and also answered under every `/<game>/api/`, so each page uses relative URLs. One session
-  cookie (`games_session`) for every game.
+- `src/app.js` routes `/<game>/...` to each game; `/api/me` and `/api/me/settings` are shared
+  and also answered under every `/<game>/api/`, so each page uses relative URLs.
 - Chess (`src/chess/`) and sudoku (`src/sudoku/`) keep their own tables and pages, as before.
 - The other games are "play" engines (`src/play/*.js`, `src/tiles/`) behind one set of routes
   (`src/plays.js`): a game is a row of the `plays` table; its state (hidden word, tile bag,
@@ -82,8 +94,8 @@ Number target's solver tries every combination with pruning (well under half a s
 ## Moving from homelab-chess and homelab-sudoku
 
 `scripts/import-legacy.js` copies accounts and progress from the old databases: accounts are
-matched by username (someone in both keeps the chess password; someone only in sudoku keeps
-theirs), and chess puzzle progress, chess games and sudoku boards come over. It runs in one
+matched by username (the certificate name must match it to keep the progress), and chess
+puzzle progress, chess games and sudoku boards come over. It runs in one
 transaction and skips rows already present, so running it twice is harmless.
 
 ```sh
@@ -114,9 +126,9 @@ image means meeting GPL-3.0; keep the image private otherwise.
 
 ## API
 
-Shared: `POST /api/login`, `POST /api/logout`, `GET /api/me`,
+Shared: `GET /api/me` (name, role, settings),
 `PUT /api/me/settings {theme, showMistakes, boardTheme}`, `GET /api/overview` (your progress in
-every game), `GET /healthz`, `GET /metrics`.
+every game), `GET /healthz`, `GET /metrics` (on `METRICS_PORT` when set).
 
 | Prefix | |
 | --- | --- |
@@ -131,4 +143,5 @@ hangman `guess {letter}`, `hint`; word tiles `play {tiles}`, `check {tiles}`, `h
 
 Metrics: `homelab_games_*` (database, users, dictionaries loaded, `plays{game,status}`,
 `plays_started_total{game}`), plus the chess and sudoku apps' `homelab_chess_*` and
-`homelab_sudoku_*` series, unchanged, so their dashboard panels keep working.
+`homelab_sudoku_*` series, unchanged, so their dashboard panels keep working, and
+`homelab_authz_denied_total` (requests without a personal certificate).

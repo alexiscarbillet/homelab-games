@@ -2,8 +2,7 @@ FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95
 
 ENV NODE_ENV=production \
     PORT=8080 \
-    DB_PATH=/data/games.sqlite \
-    COOKIE_SECURE=true
+    DB_PATH=/data/games.sqlite
 
 WORKDIR /app
 
@@ -14,8 +13,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 # Runtime needs only node: drop npm/npx/corepack/yarn (their bundled packages, e.g. node-tar,
-# were the Trivy HIGH findings) and apply Alpine security updates. Admin scripts run with node,
-# e.g. `node scripts/manage-user.js` instead of `npm run user`.
+# were the Trivy HIGH findings) and apply Alpine security updates. Scripts run with node,
+# e.g. `node scripts/import-legacy.js` instead of `npm run import-legacy`.
 RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \

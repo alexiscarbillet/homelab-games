@@ -1,14 +1,11 @@
 // HTTP plumbing shared by the homelab apps (same shape as homelab-journal): JSON responses and
-// bodies, static files with gzip and ETags, cookie sessions with hashed tokens, login rate limit.
-import { createHash, randomBytes } from "node:crypto";
+// bodies, static files with gzip and ETags, metrics. Sign-in is the certificate (identity.js).
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
 
-export const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_ATTEMPT_LIMIT = 8;
 const MAX_BODY_BYTES = 64 * 1024;
 
 export const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -150,88 +147,6 @@ export function withTransaction(database, callback) {
     database.exec("ROLLBACK");
     throw error;
   }
-}
-
-function readCookies(request) {
-  const cookies = new Map();
-  for (const pair of (request.headers.cookie ?? "").split(";")) {
-    const separator = pair.indexOf("=");
-    if (separator > 0) cookies.set(pair.slice(0, separator).trim(), pair.slice(separator + 1).trim());
-  }
-  return cookies;
-}
-
-export function hashToken(token) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-// Cookie sessions over the users/sessions tables. `columns`: extra users columns to return.
-export function sessions({ database, cookieName, secureCookie, clock, columns = [] }) {
-  const extra = columns.map((c) => `, u.${c}`).join("");
-  const flags = `HttpOnly; SameSite=Lax; Path=/${secureCookie ? "; Secure" : ""}`;
-  const token = (request) => readCookies(request).get(cookieName);
-  return {
-    current(request) {
-      const value = token(request);
-      if (!value || !/^[A-Za-z0-9_-]{40,50}$/.test(value)) return null;
-      const tokenHash = hashToken(value);
-      const row = database.prepare(`
-        SELECT u.id, u.username${extra}
-        FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = ? AND s.expires_at > ?
-      `).get(tokenHash, clock().toISOString());
-      if (!row) database.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
-      return row ?? null;
-    },
-    require(request) {
-      const user = this.current(request);
-      if (!user) throw new HttpError(401, "Please sign in to continue.");
-      return user;
-    },
-    create(userId) {
-      const value = randomBytes(32).toString("base64url");
-      const now = clock();
-      database.prepare(`
-        INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)
-      `).run(hashToken(value), userId, now.toISOString(), new Date(now.getTime() + SESSION_MS).toISOString());
-      return `${cookieName}=${value}; ${flags}; Max-Age=${SESSION_MS / 1000}`;
-    },
-    destroy(request) {
-      const value = token(request);
-      if (value) database.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(value));
-      return `${cookieName}=; ${flags}; Max-Age=0`;
-    },
-    purge() {
-      database.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(clock().toISOString());
-    }
-  };
-}
-
-export function loginLimiter(clock) {
-  const attempts = new Map();
-  return {
-    check(key) {
-      const now = clock().getTime();
-      const entry = attempts.get(key);
-      if (entry && now - entry.startedAt >= LOGIN_WINDOW_MS) attempts.delete(key);
-      else if (entry && entry.count >= LOGIN_ATTEMPT_LIMIT) {
-        throw new HttpError(429, "Too many sign-in attempts. Try again later.");
-      }
-    },
-    record(key, succeeded) {
-      const now = clock().getTime();
-      const entry = attempts.get(key);
-      if (succeeded) attempts.delete(key);
-      else if (!entry || now - entry.startedAt >= LOGIN_WINDOW_MS) attempts.set(key, { startedAt: now, count: 1 });
-      else entry.count += 1;
-    },
-    prune() {
-      const now = clock().getTime();
-      for (const [key, entry] of attempts) {
-        if (now - entry.startedAt >= LOGIN_WINDOW_MS) attempts.delete(key);
-      }
-    }
-  };
 }
 
 function fileSizeOrZero(path) {

@@ -9,7 +9,6 @@
   "scripts": {
     "start": "node --import ./tracing.mjs server.js",
     "test": "node --test",
-    "user": "node scripts/manage-user.js",
     "import-legacy": "node scripts/import-legacy.js",
     "words": "node tools/build-words.mjs",
     "sudoku:generate": "node tools/sudoku/generate.mjs"
