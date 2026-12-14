@@ -1,5 +1,19 @@
 /* homelab-games: the landing page and the word and table games. Themes: body[data-theme]
-   (light, dark, paper, mint; saved per account). Chess and sudoku keep their own styles. */
+   (auto, light, dark, paper, mint; saved per account). Chess and sudoku keep their own styles. */
+/* "auto" (the default): light or night, like the device. */
+[data-theme="auto"] {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f7, #15181e); --surface: light-dark(#ffffff, #1f232b); --surface-2: light-dark(#e9ecf1, #2a2f39);
+  --text: light-dark(#1d2330, #e6e9ef); --muted: light-dark(#677084, #98a1b3);
+  --line: light-dark(#c8cdd6, #3a404c); --line-strong: light-dark(#2f3646, #8a93a6); --accent: light-dark(#2f5fd0, #7fa8ff);
+  --accent-text: light-dark(#fff, #10172a); --accent-soft: light-dark(#cddcfc, #2e3c5c);
+  --good: light-dark(#1d8a4f, #4ade80); --bad: light-dark(#d93636, #ff6b6b); --tile: light-dark(#f3e2b8, #d9c48f);
+  --tile-text: light-dark(#3b2f18, #231b0b);
+  --dl: light-dark(#bfe0f5, #24496a); --tl: light-dark(#6fb3e0, #2f6f9e); --dw: light-dark(#f6c9c9, #6b3434);
+  --tw: light-dark(#e57373, #a33f3f);
+  --found-1: light-dark(#fde68a, #6b5a17); --found-2: light-dark(#bbf7d0, #1f5a39); --found-3: light-dark(#bfdbfe, #1f3f6b);
+  --found-4: light-dark(#fbcfe8, #6b2650); --found-5: light-dark(#ddd6fe, #3f2f73);
+}
 [data-theme="light"] {
   color-scheme: light;
   --bg: #f4f5f7; --surface: #ffffff; --surface-2: #e9ecf1; --text: #1d2330; --muted: #677084;
@@ -200,3 +214,18 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .darts-left { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .darts-visit-chip { display: inline-block; margin: 0 0.3rem 0.3rem 0; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--surface-2); font-size: 0.8rem; }
 .darts-visit-chip.bust { color: var(--bad); text-decoration: line-through; }
+
+/* Link back to the homepage, the same in every app. */
+.brand-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.home-link {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: -10px;
+  border-radius: 10px;
+  color: inherit;
+  opacity: .7;
+}
+.home-link:hover, .home-link:focus-visible { opacity: 1; background: rgb(128 128 128 / 18%); }

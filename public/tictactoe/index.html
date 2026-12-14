@@ -3,14 +3,24 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tic-tac-toe | Homelab Games</title>
+    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#15181e" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <!-- use-credentials: without it the browser asks for this file without the lab certificate. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <title>Tic-tac-toe | Homelab Games</title>
     <link rel="stylesheet" href="/common.css">
     <script type="module" src="app.js"></script>
   </head>
-  <body data-theme="light">
+  <body data-theme="auto">
     <header class="site-header">
-      <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      <div class="brand-group">
+        <a class="home-link" href="https://home.lab.internal/" aria-label="Homepage, all apps" title="All apps">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+        </a>
+        <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      </div>
       <span class="crumb">Tic-tac-toe</span>
       <div class="user-tools" id="user-tools" hidden>
         <span class="user-name" id="user-name"></span>

@@ -35,7 +35,9 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       theme TEXT NOT NULL DEFAULT 'light' CHECK(theme IN (${list(THEMES)})),
       show_mistakes INTEGER NOT NULL DEFAULT 1 CHECK(show_mistakes IN (0, 1)),
       board_theme TEXT NOT NULL DEFAULT 'brown' CHECK(board_theme IN (${list(BOARD_THEMES)})),
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      -- 1: light or dark like the device; 0: the theme above.
+      theme_auto INTEGER NOT NULL DEFAULT 1 CHECK(theme_auto IN (0, 1))
     ) STRICT;
 
     -- Chess: one row per user and puzzle tried. solved_at: first solve (kept when a later try fails).
@@ -118,6 +120,16 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
     CREATE INDEX IF NOT EXISTS sudoku_progress_recent_idx ON sudoku_progress(user_id, status, updated_at);
     CREATE INDEX IF NOT EXISTS plays_user_idx ON plays(user_id, game, status, updated_at);
   `);
+  // Databases from before 2026-12-14. Light was the default, so only another theme was a choice.
+  const columns = database.prepare("SELECT name FROM pragma_table_info('users')").all().map((c) => c.name);
+  if (!columns.includes("theme_auto")) {
+    database.exec(`
+      BEGIN;
+      ALTER TABLE users ADD COLUMN theme_auto INTEGER NOT NULL DEFAULT 1 CHECK(theme_auto IN (0, 1));
+      UPDATE users SET theme_auto = 0 WHERE theme <> 'light';
+      COMMIT;
+    `);
+  }
   return database;
 }
 
@@ -129,6 +141,6 @@ export function ensureUser(database, username, now = new Date()) {
     ON CONFLICT(username) DO NOTHING
   `).run(randomUUID(), username, now.toISOString());
   return database.prepare(
-    "SELECT id, username, theme, show_mistakes, board_theme FROM users WHERE username = ?"
+    "SELECT id, username, theme, theme_auto, show_mistakes, board_theme FROM users WHERE username = ?"
   ).get(username);
 }

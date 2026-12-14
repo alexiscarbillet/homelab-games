@@ -23,7 +23,7 @@ const GAMES = [
   { id: "darts", title: "Darts 501", icon: "◎",
     text: "501 double out against the computer, or as the scorer for your real board." }
 ];
-const THEMES = [["light", "Light"], ["dark", "Night"], ["paper", "Paper"], ["mint", "Mint"]];
+const THEMES = [["auto", "Like the device"], ["light", "Light"], ["dark", "Night"], ["paper", "Paper"], ["mint", "Mint"]];
 
 function playStat(s) {
   if (!s.played && !s.playing) return "Not played yet";

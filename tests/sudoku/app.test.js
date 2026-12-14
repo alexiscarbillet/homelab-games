@@ -130,9 +130,13 @@ test("settings, static files and metrics", async (t) => {
   const base = await startApp(t);
   const alex = client(base);
   await alex.login("alex");
-  assert.deepEqual((await alex("/sudoku/api/me")).body.user.theme, "light");
+  assert.deepEqual((await alex("/sudoku/api/me")).body.user.theme, "auto");
   const changed = (await alex("/sudoku/api/me/settings", { method: "PUT", body: { theme: "dark", showMistakes: false } })).body.user;
   assert.deepEqual([changed.theme, changed.showMistakes], ["dark", false]);
+  const put = async (body) => (await alex("/sudoku/api/me/settings", { method: "PUT", body })).body.user.theme;
+  assert.equal(await put({ showMistakes: true }), "dark");
+  assert.equal(await put({ theme: "auto" }), "auto");
+  assert.equal(await put({ showMistakes: false }), "auto");
   assert.equal((await alex("/sudoku/api/me/settings", { method: "PUT", body: { theme: "neon" } })).status, 400);
   const page = await alex("/sudoku/");
   assert.match(page.headers.get("content-security-policy"), /default-src 'self'/);
@@ -141,4 +145,36 @@ test("settings, static files and metrics", async (t) => {
   assert.match(metrics, /^homelab_games_db_up 1$/m);
   assert.match(metrics, /^homelab_sudoku_puzzles 1800$/m);
   assert.match(metrics, /^homelab_sudoku_users 2$/m);
+});
+
+test("the page can be installed: its icon, manifest and images resolve", async (t) => {
+  const base = await startApp(t);
+  const page = await (await fetch(`${base}/`)).text();
+  const linked = [...page.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(linked.length, 3);
+  const manifest = await (await fetch(`${base}/manifest.webmanifest`)).json();
+  for (const path of [...linked, ...manifest.icons.map((icon) => icon.src)]) {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("content-type"), /^(image\/|application\/manifest\+json)/, path);
+    await response.arrayBuffer();
+  }
+});
+
+test("an older database keeps a chosen theme; the old default follows the device", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "games-theme-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "games.sqlite");
+  const old = createDatabase(path);
+  ensureUser(old, "alice");
+  ensureUser(old, "bob");
+  old.exec("UPDATE users SET theme = 'mint' WHERE username = 'bob'; ALTER TABLE users DROP COLUMN theme_auto");
+  old.close();
+  for (let start = 0; start < 2; start += 1) {
+    const database = createDatabase(path);
+    assert.equal(ensureUser(database, "alice").theme_auto, 1);
+    assert.equal(ensureUser(database, "bob").theme_auto, 0);
+    assert.equal(ensureUser(database, "bob").theme, "mint");
+    database.close();
+  }
 });

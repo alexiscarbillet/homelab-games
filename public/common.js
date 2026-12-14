@@ -46,7 +46,7 @@ export function toast(message) {
 }
 
 export function applyTheme(user) {
-  document.body.dataset.theme = user?.theme ?? "light";
+  document.body.dataset.theme = user?.theme ?? "auto";
 }
 
 // Fills the header and returns the signed-in user (or sends the browser to the landing page).

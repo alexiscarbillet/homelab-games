@@ -33,7 +33,12 @@ const LANDING = new Map([
   ["/common.js", [resolve(ROOT, "public/common.js"), JS]],
   ["/rules.js", [resolve(ROOT, "public/rules.js"), JS]],
   ["/common.css", [resolve(ROOT, "public/common.css"), "text/css; charset=utf-8"]],
-  ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]]
+  ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]],
+  ["/icon-192.png", [resolve(ROOT, "public/icon-192.png"), "image/png"]],
+  ["/icon-512.png", [resolve(ROOT, "public/icon-512.png"), "image/png"]],
+  ["/icon-maskable.png", [resolve(ROOT, "public/icon-maskable.png"), "image/png"]],
+  ["/apple-touch-icon.png", [resolve(ROOT, "public/apple-touch-icon.png"), "image/png"]],
+  ["/manifest.webmanifest", [resolve(ROOT, "public/manifest.webmanifest"), "application/manifest+json; charset=utf-8"]]
 ]);
 const GAME_PATH = /^\/([a-z]+)(\/.*)?$/;
 
@@ -64,7 +69,7 @@ export function createApp({
 
   // One shape for every page: chess reads boardTheme, sudoku theme and showMistakes.
   const me = (user) => ({
-    id: user.id, username: user.username, role: user.role, theme: user.theme,
+    id: user.id, username: user.username, role: user.role, theme: user.theme_auto ? "auto" : user.theme,
     showMistakes: user.show_mistakes === 1, boardTheme: user.board_theme
   });
 
@@ -88,16 +93,18 @@ export function createApp({
 
   async function settings(request, response, user) {
     const payload = await readJson(request);
-    const theme = payload.theme ?? user.theme;
+    // "auto" follows the device; the last chosen theme stays in the table.
+    const auto = payload.theme === undefined ? user.theme_auto === 1 : payload.theme === "auto";
+    const theme = payload.theme === undefined || auto ? user.theme : payload.theme;
     const show = payload.showMistakes ?? user.show_mistakes === 1;
     const board = payload.boardTheme ?? user.board_theme;
     if (!THEMES.includes(theme)) throw new HttpError(400, "Unknown theme.");
     if (typeof show !== "boolean") throw new HttpError(400, "showMistakes must be true or false.");
     if (!BOARD_THEMES.includes(board)) throw new HttpError(400, "Unknown board theme.");
-    database.prepare("UPDATE users SET theme = ?, show_mistakes = ?, board_theme = ? WHERE id = ?")
-      .run(theme, show ? 1 : 0, board, user.id);
+    database.prepare("UPDATE users SET theme = ?, theme_auto = ?, show_mistakes = ?, board_theme = ? WHERE id = ?")
+      .run(theme, auto ? 1 : 0, show ? 1 : 0, board, user.id);
     return sendJson(response, 200, {
-      user: me({ ...user, theme, show_mistakes: show ? 1 : 0, board_theme: board })
+      user: me({ ...user, theme, theme_auto: auto ? 1 : 0, show_mistakes: show ? 1 : 0, board_theme: board })
     });
   }
 

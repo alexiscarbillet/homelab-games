@@ -127,7 +127,7 @@ image means meeting GPL-3.0; keep the image private otherwise.
 ## API
 
 Shared: `GET /api/me` (name, role, settings),
-`PUT /api/me/settings {theme, showMistakes, boardTheme}`, `GET /api/overview` (your progress in
+`PUT /api/me/settings {theme, showMistakes, boardTheme}` (theme `auto` follows the device), `GET /api/overview` (your progress in
 every game), `GET /healthz`, `GET /metrics` (on `METRICS_PORT` when set).
 
 | Prefix | |

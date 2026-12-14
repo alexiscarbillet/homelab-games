@@ -1,4 +1,14 @@
 /* Themes: body[data-theme]; each is a handful of colours. */
+/* "auto" (the default): light or night, like the device. */
+[data-theme="auto"] {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f7, #15181e); --surface: light-dark(#ffffff, #1f232b); --surface-2: light-dark(#e9ecf1, #2a2f39);
+  --text: light-dark(#1d2330, #e6e9ef); --muted: light-dark(#677084, #98a1b3);
+  --line: light-dark(#c8cdd6, #3a404c); --line-strong: light-dark(#2f3646, #8a93a6); --given: light-dark(#1d2330, #e6e9ef);
+  --entered: light-dark(#2f5fd0, #7fa8ff);
+  --selected: light-dark(#bcd0fb, #34466e); --peer: light-dark(#e7edf8, #252b36); --same: light-dark(#cddcfc, #2e3c5c);
+  --wrong: light-dark(#d93636, #ff6b6b); --accent: light-dark(#2f5fd0, #7fa8ff); --accent-text: light-dark(#fff, #10172a);
+}
 [data-theme="light"] {
   color-scheme: light;
   --bg: #f4f5f7; --surface: #ffffff; --surface-2: #e9ecf1; --text: #1d2330; --muted: #677084;
@@ -125,3 +135,18 @@ input { font: inherit; padding: 0.5rem; border-radius: 6px; border: 1px solid va
   .pad { grid-template-columns: repeat(9, 1fr); max-width: none; gap: 0.25rem; }
   .pad-key { font-size: 1.2rem; }
 }
+
+/* Link back to the homepage, the same in every app. */
+.brand-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.home-link {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: -10px;
+  border-radius: 10px;
+  color: inherit;
+  opacity: .7;
+}
+.home-link:hover, .home-link:focus-visible { opacity: 1; background: rgb(128 128 128 / 18%); }

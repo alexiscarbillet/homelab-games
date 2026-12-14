@@ -1,4 +1,4 @@
-const THEMES = [["light", "Light"], ["dark", "Night"], ["paper", "Paper"], ["mint", "Mint"]];
+const THEMES = [["auto", "Like the device"], ["light", "Light"], ["dark", "Night"], ["paper", "Paper"], ["mint", "Mint"]];
 const $ = (id) => document.getElementById(id);
 const views = ["login", "home", "rank", "puzzle", "settings"];
 const SAVE_DELAY_MS = 800;
@@ -385,7 +385,7 @@ function onKey(event) {
 // ---------------------------------------------------------------- settings and shell
 
 function applyTheme() {
-  document.body.dataset.theme = state.user?.theme ?? "light";
+  document.body.dataset.theme = state.user?.theme ?? "auto";
 }
 
 function showSettings() {
