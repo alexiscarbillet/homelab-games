@@ -5,8 +5,8 @@ game (and read its rules), then
 
 | Game | Path | What |
 | --- | --- | --- |
-| Chess | `/chess/` | 5,000 puzzles from the Lichess puzzle database; games between two accounts (live) or on one device |
-| Sudoku | `/sudoku/` | 1,800 puzzles in six ranks, every board saved as you play |
+| Chess | `/chess/` | 5,000 puzzles from the Lichess puzzle database, and a puzzle of the day; games between two accounts (live) or on one device |
+| Sudoku | `/sudoku/` | 1,800 puzzles in six ranks, every board saved as you play, and a grid of the day |
 | Checkers | `/checkers/` | Against another account, the computer, or two players on one device |
 | Four in a row | `/fourinarow/` | The same three ways to play |
 | Reversi | `/reversi/` | The same three ways to play |
@@ -78,6 +78,16 @@ Content-Security-Policy (`script-src 'self'`, no inline styles or scripts).
   look-ahead search; `public/versus.js` is their shared page code, `public/cards.js` draws the playing cards.
 - Word of the day (`src/daily.js`, table `daily_words`) changes at midnight in the server's
   time zone, so set `TZ`. The others' colours show once you are done, never their letters.
+- Sudoku and chess puzzle of the day (`src/dailypuzzle.js`, table `daily_puzzles`): the same
+  puzzle for everyone, chosen from the date alone, harder through the week. Sudoku: easy on
+  Monday and Tuesday, medium on Wednesday and Thursday, hard on Friday and Saturday, expert on
+  Sunday. Chess: Lichess rating under 900 on Monday, then 200 points more each day, up to
+  1900–2100 on Sunday. Each weekday's list is in a fixed shuffled order and every one of its
+  days takes the next puzzle, so none comes back before the list is used up (easy sudoku after
+  three years, the others later). Adding or removing puzzles changes the days to come. A puzzle
+  started before midnight can still be finished after it. The others' time, mistakes and hints
+  show once you are done. Chess moves are checked by the page (`public/chess/trainer.js`), which
+  tells the server what happened; the server decides when a sudoku is solved.
 - Rules for every game: `public/rules.js` (Rules on each landing card and in each game header).
 
 ### Words (EN, FR, ES)
@@ -163,8 +173,8 @@ every game), `GET /healthz`, `GET /metrics` (on `METRICS_PORT` when set).
 
 | Prefix | |
 | --- | --- |
-| `/chess/api/` | `categories`, `puzzles?category=&status=`, `puzzles/next`, `puzzles/:id` (GET, POST `{solved}`), `progress/reset`, `games` (GET, POST), `games/:id` (GET, DELETE), `games/:id/move\|resign\|draw\|undo`, `players`, `events` (Server-Sent Events) |
-| `/sudoku/api/` | `ranks`, `puzzles?rank=&status=`, `puzzles/next`, `puzzles/:id`, `puzzles/:id/progress` (PUT), `puzzles/:id/restart` |
+| `/chess/api/` | `daily` (GET; POST `{date, event: time\|wrong\|hint\|solution\|solved, seconds}`), `categories`, `puzzles?category=&status=`, `puzzles/next`, `puzzles/:id` (GET, POST `{solved}`), `progress/reset`, `games` (GET, POST), `games/:id` (GET, DELETE), `games/:id/move\|resign\|draw\|undo`, `players`, `events` (Server-Sent Events) |
+| `/sudoku/api/` | `daily` (GET; PUT `{date, grid, notes, elapsedSeconds, mistakes, hints}`), `ranks`, `puzzles?rank=&status=`, `puzzles/next`, `puzzles/:id`, `puzzles/:id/progress` (PUT), `puzzles/:id/restart` |
 | `/<play game>/api/` | `options`, `current`, `new` (POST), `plays/:id` (GET; POST `{action, ...}`) |
 | `/<game with match>/api/` | also `players`, `events` (Server-Sent Events), `matches` (GET; POST `{opponent, first: me\|them\|random}`), `matches/:id` (GET; POST `{action, version?, ...}`, `resign` for all) |
 | `/dailyword/api/` | `options`, `day?lang=`, `guess` (POST `{lang, date, guess}`) |
@@ -178,6 +188,6 @@ reversi `move {move}`; crazy 8 `play {card, suit?}`, `draw`, `pass`; rami `draw 
 are at the top of, or in `act` of, each `src/play/*.js`.
 
 Metrics: `homelab_games_*` (database, users, dictionaries loaded, `plays{game,status}`,
-`plays_started_total{game}`, `matches`, `daily_words{lang,status}`, `event_streams`), plus the chess and sudoku apps' `homelab_chess_*` and
+`plays_started_total{game}`, `matches`, `daily_words{lang,status}`, `daily_puzzles{game,status}`, `event_streams`), plus the chess and sudoku apps' `homelab_chess_*` and
 `homelab_sudoku_*` series, unchanged, so their dashboard panels keep working, and
 `homelab_authz_denied_total` (requests without a personal certificate).

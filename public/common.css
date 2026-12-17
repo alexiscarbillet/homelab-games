@@ -407,3 +407,11 @@ button.meld:not(:disabled) { cursor: pointer; border-color: var(--accent); box-s
 .suit-button { font-size: 1.4rem; min-width: 3rem; }
 .suit-button.red { color: #c01f1f; }
 .icon-crazyeights { background: #b0306a; } .icon-rami { background: #2e6f73; }
+
+/* Puzzle of the day: the card on the sudoku and chess home pages, the results beside the board. */
+.daily-card { display: grid; gap: 0.2rem; text-decoration: none; margin-bottom: 1.5rem; border-left: 4px solid var(--accent); }
+.daily-card:hover { background: var(--surface-2); }
+.daily-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.daily-results h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+.daily-results p { margin: 0; }
+.daily-others { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; gap: 0.25rem; }

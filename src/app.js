@@ -33,6 +33,7 @@ import { solitaire } from "./play/solitaire.js";
 import { crazyeights } from "./play/crazyeights.js";
 import { rami } from "./play/rami.js";
 import { daily } from "./daily.js";
+import { dailyMetrics } from "./dailypuzzle.js";
 import { createHub } from "./hub.js";
 import { loadedLanguages } from "./words/dictionary.js";
 
@@ -105,6 +106,7 @@ export function createApp({
       ...gauges("sudoku", [["users", "Accounts.", users]]),
       ...[...games.values()].flatMap((g) => g.metrics()),
       ...playMetrics(database, plays),
+      ...dailyMetrics(database),
       authzMetrics().trimEnd()
     ];
   }

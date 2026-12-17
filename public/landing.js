@@ -1,11 +1,25 @@
-import { $, ApiError, api, applyTheme, el, toast } from "/common.js";
+import { $, ApiError, api, applyTheme, el, formatTime, toast } from "/common.js";
 import { showRules } from "/rules.js";
 
 const daily = (s) => {
   const done = Object.entries(s.today).filter(([, status]) => status !== "playing").map(([lang]) => lang.toUpperCase());
   return done.length ? `Today done: ${done.join(", ")}` : "Today's word is waiting";
 };
+// The sudoku and chess puzzle of the day: their summary's `daily`.
+const dailyPuzzle = ({ daily: d }) => {
+  if (d.status === "solved") return `${d.level} · solved in ${formatTime(d.elapsedSeconds)}`;
+  if (d.status === "failed") return `${d.level} · solution shown`;
+  return `${d.level} · ${d.status === "playing" ? "in progress" : "waiting"}`;
+};
 const GROUPS = [
+  ["Today", [
+    { id: "dailyword", title: "Word of the day", icon: "5", langs: true, stat: daily,
+      text: "Five letters, six tries, the same word for everyone. A new one each day." },
+    { id: "sudoku", href: "/sudoku/#/daily", title: "Sudoku of the day", icon: "9", stat: dailyPuzzle,
+      text: "One grid a day, the same for everyone: easy on Monday, expert on Sunday." },
+    { id: "chess", href: "/chess/#/daily", title: "Chess puzzle of the day", icon: "♞", stat: dailyPuzzle,
+      text: "One position a day, the same for everyone, harder as the week goes on." }
+  ]],
   ["Play together", [
     { id: "chess", title: "Chess", icon: "♞",
       text: "5,000 Lichess puzzles, and games between accounts or on one device.",
@@ -28,8 +42,6 @@ const GROUPS = [
       text: "Against the computer at three levels, or two players on one device." }
   ]],
   ["Words", [
-    { id: "dailyword", title: "Word of the day", icon: "5", langs: true, stat: daily,
-      text: "Five letters, six tries, the same word for everyone. A new one each day." },
     { id: "crossword", title: "Crossword", icon: "✚", langs: true,
       text: "A fresh criss-cross grid every time, with clues, by theme." },
     { id: "wordsearch", title: "Word search", icon: "⌕", langs: true,
@@ -61,18 +73,20 @@ function playStat(s) {
   return `${s.won} won of ${s.played}${s.playing ? " · one in progress" : ""}`;
 }
 
+// game.href: a page of the game (the puzzles of the day); the stats and rules are the game's.
 function card(game, stats) {
   const waiting = stats.matches?.yourTurn ?? 0;
+  const href = game.href ?? `/${game.id}/`;
   return el("div", { class: "card game-card" },
     el("span", { class: `icon icon-${game.id}`, "aria-hidden": "true", text: `${game.icon}\uFE0E` }),
-    el("h3", {}, el("a", { href: `/${game.id}/`, text: game.title })),
+    el("h3", {}, el("a", { href, text: game.title })),
     el("p", { class: "muted small", text: game.text }),
     el("p", { class: "small" },
       waiting ? el("span", { class: "your-turn", text: `Your turn${waiting > 1 ? ` in ${waiting} games` : ""} · ` }) : null,
       (game.stat ?? playStat)(stats),
       game.langs ? el("span", { class: "langs", text: " · EN FR ES" }) : null),
     el("div", { class: "actions" },
-      el("a", { class: "button primary", href: `/${game.id}/`, text: "Play" }),
+      el("a", { class: "button primary", href, text: "Play" }),
       el("button", { class: "button", type: "button", text: "Rules", onclick: () => showRules(game.id) })));
 }
 

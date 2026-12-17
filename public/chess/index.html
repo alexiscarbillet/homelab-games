@@ -43,6 +43,12 @@
       </section>
 
       <section id="view-categories" hidden>
+        <a class="card daily-card" id="daily-card" href="#/daily" hidden>
+          <span class="daily-label">Puzzle of the day</span>
+          <strong id="daily-title"></strong>
+          <span id="daily-status"></span>
+          <span class="muted small" id="daily-others-line"></span>
+        </a>
         <h1>Puzzles</h1>
         <p class="muted" id="source"></p>
         <div class="categories" id="categories"></div>
@@ -78,6 +84,7 @@
           <h1 id="puzzle-title"></h1>
           <p class="prompt" id="puzzle-prompt"></p>
           <p class="status-chip" id="puzzle-status"></p>
+          <p class="timer" id="puzzle-timer" aria-label="Time" hidden>0:00</p>
           <p class="feedback" id="puzzle-feedback" role="status"></p>
           <p class="line" id="puzzle-line" hidden></p>
           <div class="actions">
@@ -86,6 +93,11 @@
             <button class="button" id="retry" type="button">Retry</button>
             <button class="button primary" id="next" type="button">Next</button>
             <button class="button quiet" id="puzzle-flip" type="button" aria-label="Flip board">Flip</button>
+          </div>
+          <div class="daily-results" id="daily-results" hidden>
+            <h2>The others today</h2>
+            <ul class="daily-others" id="daily-others"></ul>
+            <p class="muted small" id="daily-stats"></p>
           </div>
         </aside>
       </section>

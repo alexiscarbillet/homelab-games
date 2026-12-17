@@ -15,6 +15,11 @@ export const RULES = {
         "For mates, any move that still forces mate in the moves left is accepted.",
         "Hint highlights the piece to move. Show solution plays the line but counts as a failed try. A puzzle stays solved once solved."
       ]],
+      ["Puzzle of the day", [
+        "One puzzle a day, the same for everyone. Monday's is rated under 900, and each day is harder, up to 1900–2100 on Sunday.",
+        "Its clock runs while the page is open. Wrong moves and hints are counted, and you can still solve it; Show solution ends it as not solved.",
+        "How the others did (time, wrong moves, hints) shows once you are done. A new one comes at midnight; one you started before can still be finished."
+      ]],
       ["Games", [
         "Online: challenge another account; each of you plays your own colour from your own device, and moves appear live.",
         "Same device: one account plays both sides, with take-backs.",
@@ -31,6 +36,11 @@ export const RULES = {
         "Ranks go from Beginner (46 to 50 starting numbers) to Master (22 to 25).",
         "Notes (N) pencil small candidates into a square; placing a number tidies them. Undo (Z), erase and hints are there when you need them.",
         "Your board is saved as you play; Continue on the sudoku home page lists unfinished boards."
+      ]],
+      ["Puzzle of the day", [
+        "One grid a day, the same for everyone: easy on Monday and Tuesday, medium on Wednesday and Thursday, hard on Friday and Saturday, expert on Sunday.",
+        "It is played once, without restarting. Its time, mistakes and hints are kept, and how the others did shows once you have solved it.",
+        "A new one comes at midnight; one you started before can still be finished."
       ]]
     ]
   },

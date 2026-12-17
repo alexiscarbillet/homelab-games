@@ -125,7 +125,7 @@ function counter(value, name) {
   return value;
 }
 
-function validNotes(value) {
+export function validNotes(value) {
   if (!Array.isArray(value) || value.length !== 81 ||
       !value.every((n) => Number.isInteger(n) && n >= 0 && n <= 0x3fe && (n & 1) === 0)) {
     throw new HttpError(400, "notes must be 81 pencil-mark bitmasks.");

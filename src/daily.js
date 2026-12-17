@@ -14,7 +14,7 @@ export const TRIES = 6;
 export const LENGTH = 5;
 
 // mulberry32: the same order on every start.
-function seeded(seed) {
+export function seeded(seed) {
   let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -38,7 +38,7 @@ export function localDate(now) {
   const two = (n) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
-const dayNumber = (date) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86400000);
+export const dayNumber = (date) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86400000);
 
 // One character per letter: g right place, y elsewhere in the word, x not (or no more) in it.
 export function marks(guess, answer) {

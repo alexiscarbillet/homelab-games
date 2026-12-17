@@ -144,6 +144,25 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       PRIMARY KEY (user_id, date, lang)
     ) STRICT, WITHOUT ROWID;
 
+    -- Puzzle of the day of sudoku and chess (dailypuzzle.js): one row per person, game and day.
+    -- state: the sudoku board as left, {grid, notes}; '{}' for chess. status: 'playing' until
+    -- solved, or 'failed' (chess: the solution was shown). No CHECK on game, as for plays.
+    CREATE TABLE IF NOT EXISTS daily_puzzles (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      game TEXT NOT NULL,
+      date TEXT NOT NULL,
+      puzzle_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'playing' CHECK(status IN ('playing', 'solved', 'failed')),
+      state TEXT NOT NULL DEFAULT '{}',
+      elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+      mistakes INTEGER NOT NULL DEFAULT 0,
+      hints INTEGER NOT NULL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      finished_at TEXT,
+      PRIMARY KEY (user_id, game, date)
+    ) STRICT, WITHOUT ROWID;
+
     -- Password sessions, replaced by certificate sign-in.
     DROP TABLE IF EXISTS sessions;
     CREATE INDEX IF NOT EXISTS chess_games_white_idx ON chess_games(white_id, status, updated_at);
@@ -153,6 +172,7 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
     CREATE INDEX IF NOT EXISTS matches_p0_idx ON matches(p0_id, game, status, updated_at);
     CREATE INDEX IF NOT EXISTS matches_p1_idx ON matches(p1_id, game, status, updated_at);
     CREATE INDEX IF NOT EXISTS daily_words_day_idx ON daily_words(date, lang);
+    CREATE INDEX IF NOT EXISTS daily_puzzles_day_idx ON daily_puzzles(game, date);
   `);
   // Databases from before 2026-12-14. Light was the default, so only another theme was a choice.
   const columns = database.prepare("SELECT name FROM pragma_table_info('users')").all().map((c) => c.name);

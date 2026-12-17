@@ -40,6 +40,12 @@
       </section>
 
       <section id="view-home" hidden>
+        <a class="card daily-card" id="daily-card" href="#/daily" hidden>
+          <span class="daily-label">Puzzle of the day</span>
+          <strong id="daily-title"></strong>
+          <span id="daily-status"></span>
+          <span class="muted small" id="daily-others-line"></span>
+        </a>
         <div id="continue-box" hidden>
           <h2>Continue</h2>
           <ul class="continue" id="continue"></ul>
@@ -87,6 +93,11 @@
             <button class="button primary" id="next" type="button">Next puzzle</button>
           </div>
           <p class="muted small">Keys: 1–9, arrows, Backspace, N for notes, Z to undo.</p>
+          <div class="card daily-results" id="daily-results" hidden>
+            <h2>The others today</h2>
+            <ul class="daily-others" id="daily-others"></ul>
+            <p class="muted small" id="daily-stats"></p>
+          </div>
         </div>
       </section>
 

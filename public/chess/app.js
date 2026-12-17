@@ -22,9 +22,10 @@ const state = {
 
 // ---------------------------------------------------------------- helpers
 
-async function api(path, { method = "GET", body } = {}) {
+async function api(path, { method = "GET", body, keepalive = false } = {}) {
   const response = await fetch(path, {
     method,
+    keepalive,
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
@@ -33,7 +34,7 @@ async function api(path, { method = "GET", body } = {}) {
     signedOut();
     throw new Error(data.error ?? "Open this page with your personal lab certificate.");
   }
-  if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status}).`);
+  if (!response.ok) throw Object.assign(new Error(data.error ?? `Request failed (${response.status}).`), { status: response.status });
   return data;
 }
 
@@ -47,6 +48,7 @@ function el(tag, { className, text, attrs = {} } = {}, children = []) {
 }
 
 function show(name) {
+  if (name !== "puzzle") leaveDaily();
   for (const view of views) $(`view-${view}`).hidden = view !== name;
   for (const link of document.querySelectorAll("[data-nav]")) {
     const active = (link.dataset.nav === "puzzles" && ["categories", "category", "puzzle"].includes(name)) ||
@@ -65,6 +67,12 @@ function toast(message) {
   toastTimer = setTimeout(() => { node.hidden = true; }, 4000);
 }
 
+const clock = (seconds) => {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
+const counted = (n, word) => `${n || "no"} ${word}${n === 1 ? "" : "s"}`;
 const colorName = (c) => (c === "w" ? "white" : "black");
 const sideToMove = (fen) => (fen.split(" ")[1] === "w" ? "White" : "Black");
 
@@ -133,7 +141,8 @@ async function loadCategories() {
 
 async function showCategories() {
   show("categories");
-  await loadCategories();
+  const [, day] = await Promise.all([loadCategories(), api("api/daily")]);
+  renderDailyCard(day);
   $("source").textContent = `From ${state.source}.`;
   const list = $("categories");
   list.replaceChildren(...state.categories.map((c) => {
@@ -183,7 +192,11 @@ const puzzle = {
   orientation: "white",
   recorded: false,   // this attempt was already saved
   failed: false,     // a wrong move or the solution was shown
-  lastMove: undefined
+  lastMove: undefined,
+  daily: null,       // { date, done } for the puzzle of the day
+  elapsed: 0,        // its clock, in seconds
+  timer: null,
+  hintAt: -1         // the move a hint was counted for
 };
 
 function puzzleBoard() {
@@ -220,6 +233,7 @@ function statusText(progress) {
 }
 
 async function showPuzzle(id) {
+  leaveDaily();
   show("puzzle");
   puzzle.board?.redrawAll();   // measured while its view was hidden
   const { puzzle: data, progress } = await api(`api/puzzles/${id}`);
@@ -231,6 +245,8 @@ async function showPuzzle(id) {
     lastMove: undefined,
     orientation: data.fen.split(" ")[1] === "w" ? "white" : "black"
   });
+  for (const name of ["retry", "next"]) $(name).hidden = false;
+  for (const name of ["puzzle-timer", "daily-results"]) $(name).hidden = true;
   const label = state.categories.find((c) => c.id === data.category)?.label ?? data.category;
   $("puzzle-title").textContent = `Puzzle ${data.id}`;
   $("puzzle-back").href = `#/puzzles/${data.category}`;
@@ -254,7 +270,7 @@ async function puzzlePlayed(from, to) {
     puzzle.failed = true;
     feedback("Not this one. Try again, or ask for a hint.", "bad");
     refreshPuzzleBoard();
-    return record(false);
+    return puzzle.daily ? dailyEvent("wrong") : record(false);
   }
   puzzle.lastMove = [result.move.from, result.move.to];
   refreshPuzzleBoard(false);
@@ -263,9 +279,13 @@ async function puzzlePlayed(from, to) {
     puzzle.lastMove = [result.reply.from, result.reply.to];
   }
   if (result.result === "solved") {
-    feedback(puzzle.failed ? "Solved, after a slip. It stays on your list." : "Solved!", "good");
     $("puzzle-line").hidden = false;
     refreshPuzzleBoard(false);
+    if (puzzle.daily) {
+      feedback(`Solved in ${clock(puzzle.elapsed)}.`, "good");
+      return dailyEvent("solved");
+    }
+    feedback(puzzle.failed ? "Solved, after a slip. It stays on your list." : "Solved!", "good");
     return record(!puzzle.failed);
   }
   const left = trainer.mateIn ? trainer.mateIn - trainer.played : 0;
@@ -280,13 +300,20 @@ function puzzleHint() {
   if (!hint) return feedback("No hint found for this position.");
   puzzleBoard().setAutoShapes([{ orig: hint.slice(0, 2), brush: "green" }]);
   feedback("The highlighted piece moves.");
+  // The puzzle of the day counts one hint per move, however often it is asked.
+  if (puzzle.daily && puzzle.hintAt !== trainer.played) {
+    puzzle.hintAt = trainer.played;
+    dailyEvent("hint");
+  }
 }
 
 async function puzzleSolution() {
   const trainer = puzzle.trainer;
   if (trainer.done) return;
+  if (puzzle.daily && !confirm("Show the solution? Today's puzzle then counts as not solved.")) return;
   puzzle.failed = true;
-  await record(false);
+  if (puzzle.daily) await dailyEvent("solution");
+  else await record(false);
   $("puzzle-line").hidden = false;
   for (let i = 0; i < 20 && !trainer.done; i += 1) {
     const hint = trainer.hint();
@@ -301,7 +328,122 @@ async function puzzleSolution() {
       await new Promise((resolve) => setTimeout(resolve, 600));
     }
   }
-  feedback("That was the solution. Retry it later.");
+  feedback(puzzle.daily ? "That was the solution. A new puzzle comes at midnight." : "That was the solution. Retry it later.");
+}
+
+// ---------------------------------------------------------------- puzzle of the day
+
+const dailyResult = (p) => `${clock(p.elapsedSeconds)} · ${counted(p.mistakes, "wrong move")} · ${counted(p.hints, "hint")}`;
+
+// What the others did today: whether they started or finished, and how, once you are done.
+function otherText(other) {
+  if (other.status === "playing") return `${other.name}: started`;
+  const what = other.status === "solved" ? "solved" : "saw the solution";
+  if (other.elapsedSeconds === undefined) return `${other.name}: ${what}`;
+  return `${other.name}: ${what} ${other.status === "solved" ? "in" : "after"} ${dailyResult(other)}`;
+}
+
+function renderDailyCard(day) {
+  const p = day.progress;
+  $("daily-card").hidden = false;
+  $("daily-title").textContent = `${day.weekday} · ${day.rating.label}`;
+  $("daily-status").textContent = !p ? "Not started"
+    : p.status === "playing" ? `In progress · ${clock(p.elapsedSeconds)}`
+      : p.status === "solved" ? `Solved in ${dailyResult(p)}` : `Solution shown after ${dailyResult(p)}`;
+  $("daily-others-line").textContent = day.others.map(otherText).join(" · ");
+}
+
+function renderDailyResults(day) {
+  const done = Boolean(day.progress) && day.progress.status !== "playing";
+  $("daily-results").hidden = false;
+  $("daily-others").replaceChildren(...(day.others.length
+    ? day.others.map((o) => el("li", { text: otherText(o) }))
+    : [el("li", { className: "muted", text: "Nobody else has played yet." })]));
+  const { played, solved, streak } = day.stats;
+  $("daily-stats").textContent = [
+    done || !day.others.some((o) => o.status !== "playing") ? null : "Their times show once you are done.",
+    `You: ${solved} solved of ${played} played${streak ? ` · streak ${streak}` : ""}.`
+  ].filter(Boolean).join(" ");
+}
+
+// Tells the server what happened (time, wrong, hint, solution, solved); it keeps the count.
+async function dailyEvent(event, { keepalive = false } = {}) {
+  const daily = puzzle.daily;
+  if (!daily || daily.done) return;
+  if (event === "solved" || event === "solution") {
+    daily.done = true;
+    stopDailyTimer();
+  }
+  try {
+    const day = await api("api/daily", { method: "POST", body: { date: daily.date, event, seconds: puzzle.elapsed }, keepalive });
+    if (puzzle.daily === daily) renderDailyResults(day);
+  } catch (error) {
+    toast(error.message);
+    // After midnight, a puzzle of the day never started is over: today's comes instead.
+    if (error.status === 409 && puzzle.daily === daily && location.hash === "#/daily") await showDaily();
+  }
+}
+
+function startDailyTimer() {
+  stopDailyTimer();
+  puzzle.timer = setInterval(() => {
+    if (document.hidden) return;
+    puzzle.elapsed += 1;
+    $("puzzle-timer").textContent = clock(puzzle.elapsed);
+    if (puzzle.elapsed % 15 === 0) dailyEvent("time");   // keep the saved time close
+  }, 1000);
+}
+
+function stopDailyTimer() {
+  clearInterval(puzzle.timer);
+  puzzle.timer = null;
+}
+
+function leaveDaily() {
+  if (!puzzle.daily) return;
+  stopDailyTimer();
+  if (puzzle.elapsed > 0) dailyEvent("time", { keepalive: true });
+  puzzle.daily = null;
+}
+
+async function showDaily() {
+  leaveDaily();
+  show("puzzle");
+  puzzle.board?.redrawAll();   // measured while its view was hidden
+  const [day] = await Promise.all([api("api/daily"), state.categories.length ? null : loadCategories()]);
+  const data = day.puzzle;
+  const done = Boolean(day.progress) && day.progress.status !== "playing";
+  Object.assign(puzzle, {
+    data,
+    trainer: new Trainer(Chess, data),
+    recorded: true,   // not one of the catalogue's tries
+    failed: false,
+    lastMove: undefined,
+    orientation: data.fen.split(" ")[1] === "w" ? "white" : "black",
+    daily: { date: day.date, done },
+    elapsed: day.progress?.elapsedSeconds ?? 0,
+    hintAt: -1
+  });
+  const label = state.categories.find((c) => c.id === data.category)?.label ?? data.category;
+  $("puzzle-title").textContent = `Puzzle of the day · ${day.weekday}`;
+  $("puzzle-back").href = "#/puzzles";
+  $("puzzle-back").textContent = "← Puzzles";
+  $("puzzle-prompt").textContent = data.prompt;
+  $("puzzle-status").textContent = `${day.rating.label} · ${label}`;
+  $("puzzle-line").textContent = `Solution: ${data.line}`;
+  $("puzzle-line").hidden = !done;
+  $("puzzle-timer").textContent = clock(puzzle.elapsed);
+  $("puzzle-timer").hidden = false;
+  for (const name of ["retry", "next"]) $(name).hidden = true;
+  renderDailyResults(day);
+  if (done) {
+    const solved = day.progress.status === "solved";
+    feedback(solved ? `Solved in ${clock(puzzle.elapsed)}. A new puzzle comes at midnight.` : "Solution shown. A new puzzle comes at midnight.", solved ? "good" : "");
+    return refreshPuzzleBoard(false);
+  }
+  feedback(`${sideToMove(data.fen)} to move.`);
+  refreshPuzzleBoard();
+  startDailyTimer();
 }
 
 async function nextPuzzle() {
@@ -514,7 +656,8 @@ async function route() {
   if (!state.user) return show("login");
   const [, section, id] = location.hash.replace(/^#/, "").split("/");
   try {
-    if (section === "puzzles" && id) await showCategory(id);
+    if (section === "daily") await showDaily();
+    else if (section === "puzzles" && id) await showCategory(id);
     else if (section === "puzzle" && /^\d+$/.test(id ?? "")) await showPuzzle(Number(id));
     else if (section === "play") await showPlay();
     else if (section === "game" && id) await showGame(id);
@@ -597,6 +740,10 @@ function wire() {
     renderGame();
   });
   window.addEventListener("hashchange", route);
+  // Keep the daily clock saved when the page goes to the background or closes.
+  const saveTime = () => { if (puzzle.daily && puzzle.elapsed > 0) dailyEvent("time", { keepalive: true }); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveTime(); });
+  window.addEventListener("pagehide", saveTime);
 }
 
 async function start() {

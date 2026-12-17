@@ -29,6 +29,7 @@ body { --failed: #c9833f; }
 .panel h1 { margin: 0; }
 .prompt { font-size: 1.1rem; margin: 0; }
 .status-chip { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.panel .timer { margin: 0; }
 .feedback { margin: 0; min-height: 1.5em; font-weight: 600; }
 .feedback[data-tone="good"] { color: var(--good); }
 .feedback[data-tone="bad"] { color: var(--bad); }
