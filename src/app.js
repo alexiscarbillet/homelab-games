@@ -22,7 +22,16 @@ import { hangman } from "./play/hangman.js";
 import { tictactoe } from "./play/tictactoe.js";
 import { tiles } from "./tiles/game.js";
 import { numbers } from "./play/numbers.js";
-import { darts } from "./play/darts.js";
+import { fourinarow } from "./play/fourinarow.js";
+import { checkers } from "./play/checkers.js";
+import { reversi } from "./play/reversi.js";
+import { seabattle } from "./play/seabattle.js";
+import { minesweeper } from "./play/minesweeper.js";
+import { merge } from "./play/merge.js";
+import { nonogram } from "./play/nonogram.js";
+import { solitaire } from "./play/solitaire.js";
+import { daily } from "./daily.js";
+import { createHub } from "./hub.js";
 import { loadedLanguages } from "./words/dictionary.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,6 +40,7 @@ const LANDING = new Map([
   ["/", [resolve(ROOT, "public/index.html"), "text/html; charset=utf-8"]],
   ["/landing.js", [resolve(ROOT, "public/landing.js"), JS]],
   ["/common.js", [resolve(ROOT, "public/common.js"), JS]],
+  ["/versus.js", [resolve(ROOT, "public/versus.js"), JS]],
   ["/rules.js", [resolve(ROOT, "public/rules.js"), JS]],
   ["/common.css", [resolve(ROOT, "public/common.css"), "text/css; charset=utf-8"]],
   ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]],
@@ -48,9 +58,13 @@ export function createApp({
   env = process.env
 } = {}) {
   const database = createDatabase(dbPath);
-  const context = { database, clock, root: ROOT };
-  const plays = [wordsearch, crossword, hangman, tiles, tictactoe, numbers, darts].map((engine) => playGame(engine, context));
-  const games = new Map([chess(context), sudoku(context), ...plays].map((g) => [g.id, g]));
+  const hub = createHub();   // live updates of every two-player game but chess
+  const context = { database, clock, root: ROOT, hub };
+  const plays = [
+    wordsearch, crossword, hangman, tiles, tictactoe, numbers,
+    fourinarow, checkers, reversi, seabattle, minesweeper, merge, nonogram, solitaire
+  ].map((engine) => playGame(engine, context));
+  const games = new Map([chess(context), sudoku(context), daily(context), ...plays].map((g) => [g.id, g]));
   // With METRICS_PORT set, /metrics is served only there (createMetricsServer): the app port is
   // reachable through the ingress.
   const separateMetrics = Boolean(env.METRICS_PORT);
@@ -80,7 +94,8 @@ export function createApp({
       ...dbMetrics("games", database, dbPath),
       ...gauges("games", [
         ["users", "Accounts.", users],
-        ["dictionaries_loaded", "Word-tile dictionaries in memory.", loadedLanguages().length]
+        ["dictionaries_loaded", "Word-tile dictionaries in memory.", loadedLanguages().length],
+        ["event_streams", "Open live-update connections of the two-player games but chess.", hub.count()]
       ]),
       // Kept from the chess and sudoku apps, so their dashboard panels keep working.
       ...gauges("chess", [["users", "Accounts.", users]]),
@@ -169,10 +184,11 @@ export function createApp({
     }
   });
 
-  // Chess event streams never end on their own: end them first so server.close() can finish.
+  // Event streams never end on their own: end them first so server.close() can finish.
   const close = server.close.bind(server);
   server.close = (callback) => {
     for (const game of games.values()) game.close?.();
+    hub.close();
     return close(callback);
   };
   server.on("close", () => database.close());

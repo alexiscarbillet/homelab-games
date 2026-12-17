@@ -2,12 +2,26 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { withTransaction } from "./http.js";
 
 // theme: the site and word games (and sudoku); board_theme: the chess board squares.
 export const THEMES = ["light", "dark", "paper", "mint"];
 export const BOARD_THEMES = ["brown", "green", "blue", "gray", "purple", "ice"];
-// Games kept in the generic `plays` table (one row per game played).
-export const PLAY_GAMES = ["wordsearch", "crossword", "hangman", "tiles", "tictactoe", "numbers", "darts"];
+
+// One row per game played. No CHECK on game: the list of games is the code's (app.js).
+const PLAYS = `(
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      game TEXT NOT NULL,
+      lang TEXT CHECK(lang IN ('en', 'fr', 'es')),
+      status TEXT NOT NULL DEFAULT 'playing' CHECK(status IN ('playing', 'won', 'lost', 'finished')),
+      state TEXT NOT NULL,
+      score INTEGER,
+      elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      finished_at TEXT
+    ) STRICT`;
 
 export function defaultDatabasePath() {
   return process.env.DB_PATH || join(process.cwd(), "data", "games.sqlite");
@@ -94,24 +108,41 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       PRIMARY KEY (user_id, puzzle_id)
     ) STRICT, WITHOUT ROWID;
 
-    -- Word search, crossword, hangman, word tiles, tic-tac-toe, number target and darts: one row
-    -- per game played.
+    -- Every game played alone, against the computer or by two people on one device (plays.js).
     -- state: the whole game as JSON (the server's copy: hidden word, tile bag, computer rack...).
     -- lang: the word games' language (NULL for the others). status 'playing' until won, lost or
     -- finished (a draw, or a finished word-tiles game: score says by how much).
-    CREATE TABLE IF NOT EXISTS plays (
+    CREATE TABLE IF NOT EXISTS plays ${PLAYS};
+
+    -- Games between two accounts, other than chess (matches.js). p0 starts. winner: 0, 1, or NULL
+    -- for a draw. version: one more at each move, so a page cannot play on an old position.
+    CREATE TABLE IF NOT EXISTS matches (
       id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      game TEXT NOT NULL CHECK(game IN (${list(PLAY_GAMES)})),
+      game TEXT NOT NULL,
       lang TEXT CHECK(lang IN ('en', 'fr', 'es')),
-      status TEXT NOT NULL DEFAULT 'playing' CHECK(status IN ('playing', 'won', 'lost', 'finished')),
+      p0_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      p1_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      p0_name TEXT NOT NULL,
+      p1_name TEXT NOT NULL,
       state TEXT NOT NULL,
-      score INTEGER,
-      elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'finished')),
+      winner INTEGER CHECK(winner IN (0, 1)),
+      termination TEXT,
+      version INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      finished_at TEXT
+      updated_at TEXT NOT NULL
     ) STRICT;
+
+    -- Word of the day (daily.js). guesses: JSON array of the words tried.
+    CREATE TABLE IF NOT EXISTS daily_words (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      lang TEXT NOT NULL CHECK(lang IN ('en', 'fr', 'es')),
+      guesses TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL CHECK(status IN ('playing', 'won', 'lost')),
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, date, lang)
+    ) STRICT, WITHOUT ROWID;
 
     -- Password sessions, replaced by certificate sign-in.
     DROP TABLE IF EXISTS sessions;
@@ -119,6 +150,9 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
     CREATE INDEX IF NOT EXISTS chess_games_black_idx ON chess_games(black_id, status, updated_at);
     CREATE INDEX IF NOT EXISTS sudoku_progress_recent_idx ON sudoku_progress(user_id, status, updated_at);
     CREATE INDEX IF NOT EXISTS plays_user_idx ON plays(user_id, game, status, updated_at);
+    CREATE INDEX IF NOT EXISTS matches_p0_idx ON matches(p0_id, game, status, updated_at);
+    CREATE INDEX IF NOT EXISTS matches_p1_idx ON matches(p1_id, game, status, updated_at);
+    CREATE INDEX IF NOT EXISTS daily_words_day_idx ON daily_words(date, lang);
   `);
   // Databases from before 2026-12-14. Light was the default, so only another theme was a choice.
   const columns = database.prepare("SELECT name FROM pragma_table_info('users')").all().map((c) => c.name);
@@ -129,6 +163,19 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       UPDATE users SET theme_auto = 0 WHERE theme <> 'light';
       COMMIT;
     `);
+  }
+  // Databases from before 2026-12-17 only accept the seven games of that time: SQLite cannot drop
+  // a CHECK, so the table is copied into a new one. Every row is kept (darts included).
+  const { sql } = database.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'plays'").get();
+  if (/CHECK\s*\(\s*game IN/.test(sql)) {
+    const columns = "id, user_id, game, lang, status, state, score, elapsed_seconds, created_at, updated_at, finished_at";
+    withTransaction(database, () => database.exec(`
+      CREATE TABLE plays_new ${PLAYS};
+      INSERT INTO plays_new(${columns}) SELECT ${columns} FROM plays;
+      DROP TABLE plays;
+      ALTER TABLE plays_new RENAME TO plays;
+      CREATE INDEX plays_user_idx ON plays(user_id, game, status, updated_at);
+    `));
   }
   return database;
 }

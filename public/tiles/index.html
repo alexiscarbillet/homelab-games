@@ -29,10 +29,12 @@
     <main class="stack">
       <form class="card row" id="setup">
         <label class="field">Language <select id="lang"></select></label>
-        <label class="field">Computer <select id="difficulty"></select></label>
+        <label class="field">Opponent <select id="mode"><option value="computer">Computer</option></select></label>
+        <label class="field" id="difficulty-field">Level <select id="difficulty"></select></label>
         <button class="button primary" type="submit">New game</button>
         <div class="stats" id="stats"></div>
       </form>
+      <section class="card" id="matches" hidden></section>
       <section class="layout" id="game" hidden>
         <div class="stack">
           <div class="tl-board" id="board" aria-label="Board"></div>
@@ -52,7 +54,7 @@
         <div class="stack">
           <div class="card tl-scores">
             <div><span class="muted">You</span><strong id="score-you">0</strong></div>
-            <div><span class="muted">Computer</span><strong id="score-computer">0</strong></div>
+            <div><span class="muted" id="other-name">Computer</span><strong id="score-computer">0</strong></div>
           </div>
           <p class="muted small" id="bag"></p>
           <p class="status-line" id="result"></p>

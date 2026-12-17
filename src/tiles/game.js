@@ -3,6 +3,8 @@
 // good one, hard the highest score it finds. The game ends when the bag is empty and one side
 // has used all its tiles (it gains the other's remaining points), after six scoreless turns in a
 // row (both lose their remaining points), or on resignation.
+// Between two accounts (tiles.match, matches.js) side 0 uses the "you" rack and side 1 the
+// "computer" one; the view swaps them, so each person sees their own as "you".
 import { HttpError } from "../http.js";
 import { choice, shuffle } from "../plays.js";
 import { loadDictionary, loadTiles } from "../words/dictionary.js";
@@ -39,7 +41,7 @@ function take(rack, placements) {
 }
 
 // Checks a play by `who` and returns its words and score, or throws a 400 with the reason.
-export function checkPlay(state, placements, dictionary) {
+export function checkPlay(state, placements, dictionary, who = "you") {
   const alphabet = LANGS[state.lang].alphabet;
   if (!Array.isArray(placements) || placements.length < 1 || placements.length > RACK) {
     throw new HttpError(400, "Place between 1 and 7 tiles.");
@@ -56,7 +58,7 @@ export function checkPlay(state, placements, dictionary) {
     seen.add(i);
     return { i, ch: p.blank === true ? letter.toLowerCase() : letter };
   });
-  if (!take(state.racks.you, clean)) throw new HttpError(400, "Those tiles are not all on your rack.");
+  if (!take(state.racks[who], clean)) throw new HttpError(400, "Those tiles are not all on your rack.");
   const empty = state.board.every((ch) => ch === "");
   if (empty && !seen.has(CENTER)) throw new HttpError(400, "The first word must cover the centre square.");
   const result = wordsFormed(state.board, clean, dictionary.tiles.points);
@@ -143,8 +145,104 @@ function ended(state) {
   return { status, score: you };
 }
 
+function newGame(lang) {
+  if (!isLang(lang)) throw new HttpError(400, "lang must be en, fr or es.");
+  loadDictionary(lang);
+  const state = {
+    lang, board: emptyBoard(), bag: newBag(lang),
+    racks: { you: [], computer: [] }, scores: { you: 0, computer: 0 },
+    scoreless: 0, history: [], last: [], hints: 0, over: false
+  };
+  draw(state, "you");
+  draw(state, "computer");
+  return state;
+}
+
+// A person's turn: play, exchange or pass. True when it ends the game.
+function personTurn(state, who, payload, dictionary) {
+  const points = dictionary.tiles.points;
+  switch (payload.action) {
+    case "play":
+      apply(state, who, checkPlay(state, payload.tiles, dictionary, who));
+      return finishIfOver(state, who, points);
+    case "exchange": {
+      if (state.bag.length < RACK) throw new HttpError(409, "Exchanges need at least 7 tiles in the bag.");
+      const give = Array.isArray(payload.letters) ? payload.letters.map((ch) => String(ch).toUpperCase()) : [];
+      const left = [...state.racks[who]];
+      for (const ch of give) {
+        const at = left.indexOf(ch);
+        if (at < 0) throw new HttpError(400, "Choose tiles from your rack to exchange.");
+        left.splice(at, 1);
+      }
+      if (!give.length) throw new HttpError(400, "Choose tiles from your rack to exchange.");
+      state.racks[who] = left;
+      draw(state, who);
+      state.bag.push(...give);
+      shuffle(state.bag);
+      state.scoreless += 1;
+      log(state, { who, kind: "exchange", score: 0, count: give.length });
+      return false;
+    }
+    case "pass":
+      state.scoreless += 1;
+      log(state, { who, kind: "pass", score: 0 });
+      return finishIfOver(state, who, points);
+    default:
+      throw new HttpError(400, "action must be play, exchange, pass, resign, hint or check.");
+  }
+}
+
+// Score preview of the tiles on the board (no turn is played).
+function preview(state, who, payload, dictionary) {
+  const play = checkPlay(state, payload.tiles, dictionary, who);
+  return { words: play.words.map((w) => w.word), score: play.score };
+}
+
+const SIDES = ["you", "computer"];
+
+const match = {
+  create: (payload) => ({ lang: payload.lang, state: { ...newGame(payload.lang), turn: 0 } }),
+  turn: (state) => state.turn,
+  anytime: (payload) => payload.action === "check",
+
+  act(state, side, payload) {
+    const dictionary = loadDictionary(state.lang);
+    const who = SIDES[side];
+    if (payload.action === "check") return { reply: preview(state, who, payload, dictionary) };
+    if (payload.action === "hint") throw new HttpError(400, "No hints between two people.");
+    const ends = personTurn(state, who, payload, dictionary);
+    // Six turns in a row without a point: exchanges count too.
+    if (!ends && !(state.scoreless >= SCORELESS_LIMIT && finishIfOver(state, who, dictionary.tiles.points))) {
+      state.turn = 1 - side;
+      return {};
+    }
+    state.over = true;
+    const { you, computer } = state.scores;
+    return { over: { winner: you > computer ? 0 : you < computer ? 1 : null } };
+  },
+
+  view(state, side, over) {
+    const me = SIDES[side];
+    const them = SIDES[1 - side];
+    return {
+      difficulty: null,
+      board: state.board,
+      rack: state.racks[me],
+      computerTiles: state.racks[them].length,
+      bag: state.bag.length,
+      scores: { you: state.scores[me], computer: state.scores[them] },
+      history: state.history.map((h) => ({ ...h, who: h.who === me ? "you" : "computer" })),
+      last: state.last,
+      hints: 0,
+      over,
+      computerRack: over ? state.racks[them] : null
+    };
+  }
+};
+
 export const tiles = {
   id: "tiles",
+  match,
   options: () => ({
     languages: Object.entries(LANGS).map(([id, { label }]) => {
       const set = loadTiles(id);
@@ -157,52 +255,13 @@ export const tiles = {
   }),
 
   create(payload) {
-    if (!isLang(payload.lang)) throw new HttpError(400, "lang must be en, fr or es.");
     const difficulty = choice(payload.difficulty, ["easy", "medium", "hard"], "difficulty", "medium");
-    loadDictionary(payload.lang);
-    const state = {
-      lang: payload.lang, difficulty, board: emptyBoard(), bag: newBag(payload.lang),
-      racks: { you: [], computer: [] }, scores: { you: 0, computer: 0 },
-      scoreless: 0, history: [], last: [], hints: 0, over: false
-    };
-    draw(state, "you");
-    draw(state, "computer");
-    return { lang: payload.lang, state };
+    return { lang: payload.lang, state: { ...newGame(payload.lang), difficulty } };
   },
 
   act(state, payload) {
     const dictionary = loadDictionary(state.lang);
-    const points = dictionary.tiles.points;
     switch (payload.action) {
-      case "play": {
-        const play = checkPlay(state, payload.tiles, dictionary);
-        apply(state, "you", play);
-        if (finishIfOver(state, "you", points)) return ended(state);
-        break;
-      }
-      case "exchange": {
-        if (state.bag.length < RACK) throw new HttpError(409, "Exchanges need at least 7 tiles in the bag.");
-        const give = Array.isArray(payload.letters) ? payload.letters.map((ch) => String(ch).toUpperCase()) : [];
-        const left = [...state.racks.you];
-        for (const ch of give) {
-          const at = left.indexOf(ch);
-          if (at < 0) throw new HttpError(400, "Choose tiles from your rack to exchange.");
-          left.splice(at, 1);
-        }
-        if (!give.length) throw new HttpError(400, "Choose tiles from your rack to exchange.");
-        state.racks.you = left;
-        draw(state, "you");
-        state.bag.push(...give);
-        shuffle(state.bag);
-        state.scoreless += 1;
-        log(state, { who: "you", kind: "exchange", score: 0, count: give.length });
-        break;
-      }
-      case "pass":
-        state.scoreless += 1;
-        log(state, { who: "you", kind: "pass", score: 0 });
-        if (finishIfOver(state, "you", points)) return ended(state);
-        break;
       case "resign":
         state.over = true;
         log(state, { who: "you", kind: "resign", score: 0 });
@@ -217,13 +276,10 @@ export const tiles = {
           }
         };
       }
-      case "check": {
-        // Score preview of the tiles on the board (no turn is played).
-        const play = checkPlay(state, payload.tiles, dictionary);
-        return { reply: { words: play.words.map((w) => w.word), score: play.score } };
-      }
+      case "check":
+        return { reply: preview(state, "you", payload, dictionary) };
       default:
-        throw new HttpError(400, "action must be play, exchange, pass, resign, hint or check.");
+        if (personTurn(state, "you", payload, dictionary)) return ended(state);
     }
     if (computerTurn(state, dictionary)) return ended(state);
     return { score: state.scores.you };

@@ -8,7 +8,6 @@ import { generate as crosswordGrid, crossword } from "../../src/play/crossword.j
 import { hangman } from "../../src/play/hangman.js";
 import { bestMoves, computerMove, tictactoe, winner } from "../../src/play/tictactoe.js";
 import { check, numbers, points, solve } from "../../src/play/numbers.js";
-import { checkout, darts, replay, segmentAt } from "../../src/play/darts.js";
 import { CENTER, PREMIUMS, SIZE, emptyBoard, wordsFormed } from "../../src/tiles/board.js";
 import { generateMoves } from "../../src/tiles/movegen.js";
 import { checkPlay, choosePlay, tiles } from "../../src/tiles/game.js";
@@ -136,39 +135,6 @@ test("number target: the solver, checking and points", () => {
   const result = numbers.act(state, { action: "answer", steps: [], value: state.numbers[0] });
   assert.ok(["won", "finished", "lost"].includes(result.status));
   assert.ok(state.solution.distance <= Math.abs(state.numbers[0] - state.target));
-});
-
-test("darts: board geometry, checkouts and bust rules", () => {
-  assert.deepEqual(segmentAt(0, 0), { s: 25, m: 2 });
-  assert.deepEqual(segmentAt(0, 103), { s: 20, m: 3 });
-  assert.deepEqual(segmentAt(0, -166), { s: 3, m: 2 });
-  assert.deepEqual(segmentAt(0, 300), { s: 0, m: 1 });
-  assert.equal(checkout(171), null);
-  assert.equal(checkout(170).length, 3);
-  assert.equal(checkout(40).length, 1);
-  const { state } = darts.create({ mode: "local", players: ["A", "B"] });
-  state.darts = [...Array(3).fill({ s: 20, m: 3 }), ...Array(3).fill({ s: 1, m: 1 })];   // A 180, B 3
-  let now = replay(state);
-  assert.equal(now.players[0].left, 321);
-  assert.equal(now.players[1].left, 498);
-  // A: 321 - 180 = 141 (B misses), then T20 T19 12 leaves 12.
-  state.darts.push(...Array(3).fill({ s: 20, m: 3 }), ...Array(3).fill({ s: 0, m: 1 }));
-  state.darts.push({ s: 20, m: 3 }, { s: 19, m: 3 }, { s: 12, m: 1 });
-  now = replay(state);
-  assert.equal(now.players[0].left, 12);
-  state.darts.push(...Array(3).fill({ s: 0, m: 1 }), { s: 12, m: 1 });   // B misses; A's single 12 to zero is a bust
-  now = replay(state);
-  assert.equal(now.players[0].left, 12);
-  assert.equal(now.players[0].visits.at(-1).bust, true);
-  state.darts.push(...Array(3).fill({ s: 0, m: 1 }), { s: 6, m: 2 });   // B misses; A's D6 checks out
-  assert.equal(replay(state).winner, 0);
-  const cpu = darts.create({ mode: "computer", level: "pro" }).state;
-  darts.act(cpu, { action: "throw", dart: { s: 20, m: 3 } });
-  darts.act(cpu, { action: "throw", dart: { s: 20, m: 3 } });
-  darts.act(cpu, { action: "throw", dart: { s: 20, m: 3 } });
-  assert.equal(cpu.darts.length, 6, "the computer threw its visit");
-  darts.act(cpu, { action: "undo" });
-  assert.equal(cpu.darts.length, 2, "undo drops the computer's visit and your last dart");
 });
 
 test("word tiles: bonus squares, scoring, and every generated move is legal", () => {

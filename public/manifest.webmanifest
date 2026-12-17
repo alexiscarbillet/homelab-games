@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Games",
   "short_name": "Games",
-  "description": "Chess, sudoku, word games and darts",
+  "description": "Board games, word games, puzzles and cards",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -10,7 +10,8 @@ import { createDatabase, ensureUser } from "../../src/database.js";
 // Traefik's passTLSClientCert header for a personal certificate (src/identity.js).
 const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
 const certificate = (name, role = "member") => encodeURIComponent(`Subject="OU=${role},CN=${name}"`);
-const PLAY_GAMES = ["wordsearch", "crossword", "hangman", "tiles", "tictactoe", "numbers", "darts"];
+const PLAY_GAMES = ["wordsearch", "crossword", "hangman", "tiles", "tictactoe", "numbers", "fourinarow", "checkers", "reversi",
+  "seabattle", "minesweeper", "merge", "nonogram", "solitaire"];
 
 async function startApp(t) {
   const directory = await mkdtemp(join(tmpdir(), "homelab-games-test-"));
@@ -53,7 +54,7 @@ test("one sign-in for every game, landing page and static files", async (t) => {
   assert.equal(landing.status, 200);
   assert.match(landing.body, /homelab <strong>games<\/strong>/);
   assert.match(landing.headers.get("content-security-policy"), /script-src 'self'/);
-  for (const path of ["/landing.js", "/common.js", "/common.css", "/rules.js", "/favicon.svg"]) {
+  for (const path of ["/landing.js", "/common.js", "/common.css", "/rules.js", "/versus.js", "/favicon.svg"]) {
     assert.equal((await alex(path)).status, 200, path);
   }
   assert.equal((await alex("/api/overview")).status, 401);
@@ -65,10 +66,11 @@ test("one sign-in for every game, landing page and static files", async (t) => {
   assert.equal((await alex("/sudoku/api/me")).body.user.username, "alex");
   const overview = await alex("/api/overview");
   assert.equal(overview.status, 200);
-  assert.deepEqual(Object.keys(overview.body.games).sort(), ["chess", "sudoku", ...PLAY_GAMES].sort());
+  assert.deepEqual(Object.keys(overview.body.games).sort(), ["chess", "sudoku", "dailyword", ...PLAY_GAMES].sort());
   assert.equal((await alex("/chess/api/me")).body.user.username, "alex");
 
-  for (const game of PLAY_GAMES) {
+  assert.equal((await alex("/darts/")).status, 404, "darts was removed");
+  for (const game of [...PLAY_GAMES, "dailyword"]) {
     const redirect = await alex(`/${game}`);
     assert.equal(redirect.status, 308, game);
     assert.equal(redirect.headers.get("location"), `/${game}/`);
@@ -98,7 +100,14 @@ test("play games: create, move, give up, stats and privacy", async (t) => {
     tiles: { lang: "en", difficulty: "easy" },
     tictactoe: { mode: "computer", difficulty: "easy" },
     numbers: { large: 2, seconds: 0 },
-    darts: { mode: "computer", level: "easy" }
+    fourinarow: { difficulty: "easy", first: "computer" },
+    checkers: { mode: "local" },
+    reversi: { difficulty: "hard" },
+    seabattle: { difficulty: "medium" },
+    minesweeper: { level: "medium" },
+    merge: {},
+    nonogram: { kind: "picture" },
+    solitaire: { draw: 3 }
   };
   const ids = {};
   for (const [game, body] of Object.entries(starts)) {
@@ -136,9 +145,6 @@ test("play games: create, move, give up, stats and privacy", async (t) => {
   assert.equal(played.body.play.scores.you, hint.body.reply.score);
   const badPlay = await alex(`/tiles/api/plays/${ids.tiles}`, { method: "POST", body: { action: "play", tiles: [{ r: 0, c: 0, letter: "Q" }] } });
   assert.equal(badPlay.status, 400);
-  const dart = await alex(`/darts/api/plays/${ids.darts}`, { method: "POST", body: { action: "throw", dart: { s: 20, m: 3 } } });
-  assert.equal(dart.body.play.players[0].left, 441);
-  assert.equal((await alex(`/darts/api/plays/${ids.darts}`, { method: "POST", body: { action: "throw", dart: { s: 21, m: 1 } } })).status, 400);
   const ttt = await alex(`/tictactoe/api/plays/${ids.tictactoe}`, { method: "POST", body: { action: "move", cell: 4 } });
   assert.equal(ttt.body.play.board.split("").filter((c) => c !== ".").length, 2, "the computer replied");
   const num = (await alex(`/numbers/api/plays/${ids.numbers}`)).body.play;

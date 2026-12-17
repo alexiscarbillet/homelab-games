@@ -2,6 +2,9 @@
 // from the Rules button on each game's page.
 import { el } from "/common.js";
 
+const TOGETHER = "With another account: pick their name as the opponent. Each of you plays from your own device, " +
+  "right away or hours apart, and the game waits. Find it again under With other people.";
+
 export const RULES = {
   chess: {
     title: "Chess",
@@ -33,10 +36,10 @@ export const RULES = {
   },
   tiles: {
     title: "Word tiles",
-    intro: "Make words on a 15×15 board with letter tiles, crossword style, and score more than the computer.",
+    intro: "Make words on a 15×15 board with letter tiles, crossword style, and score more than the other side.",
     sections: [
       ["Turns", [
-        "You and the computer each hold 7 tiles. On your turn, play, exchange or pass.",
+        "Each side holds 7 tiles. On your turn, play, exchange or pass.",
         "A play puts 1 to 7 tiles in a single row or column, forming one connected word that joins the tiles already down (the first word covers the star in the centre).",
         "Every word your tiles make, across and down, must be in the language's word list. Accents do not matter (É counts as E); Spanish has Ñ.",
         "After a play you draw back up to 7 tiles from the bag. Exchanging puts tiles back and draws new ones (only with 7 or more in the bag); it uses your turn."
@@ -50,7 +53,8 @@ export const RULES = {
       ["The end", [
         "When the bag is empty and someone uses their last tile, the game ends: that player gains the points left on the other rack, which the other loses.",
         "Six scoreless turns in a row also end the game; each side then loses the points left on its rack.",
-        "Easy plays short, modest words; medium plays well; hard plays the best-scoring move it can find. Hint lays the best play for you."
+        "Easy plays short, modest words; medium plays well; hard plays the best-scoring move it can find. Hint lays the best play for you (not between two people).",
+        TOGETHER
       ]]
     ]
   },
@@ -117,21 +121,95 @@ export const RULES = {
       ]]
     ]
   },
-  darts: {
-    title: "Darts 501",
-    intro: "Each player starts on 501; every dart's score is taken off, and the first to reach exactly zero wins.",
-    sections: [
-      ["Throwing", [
-        "Players throw three darts per visit, taking turns.",
-        "The outer narrow ring doubles the number, the inner narrow ring triples it. The outer bull is 25, the bullseye 50 (it counts as a double).",
-        "Double out: the last dart must land in a double or the bullseye. Going below zero, leaving 1, or reaching zero without a double is a bust: the visit's darts do not count and the turn passes.",
-        "The page suggests a checkout when you can finish in the darts you have left."
-      ]],
-      ["On this page", [
-        "Against the computer: tap where you want your dart to land; the computer throws at its level (easy, medium, pro).",
-        "With a real dartboard: choose players on this device and tap where each dart landed. The page keeps the scores; Undo takes back the last dart."
-      ]]
-    ]
+  fourinarow: {
+    title: "Four in a row",
+    intro: "Drop discs into seven columns; the first to line up four wins.",
+    sections: [["Playing", [
+      "On your turn tap a column: your disc falls to the lowest free place.",
+      "Four of your discs in a line win: across, down or diagonally. A full board with no line is a draw.",
+      "The side that starts is red, the other yellow.",
+      TOGETHER
+    ]]]
+  },
+  checkers: {
+    title: "Checkers",
+    intro: "Take all the other side's pieces, or leave them with no move. These are the English rules, on 8×8.",
+    sections: [["Playing", [
+      "Men move one square forward, diagonally. A piece takes by jumping over one next to it, into the free square behind.",
+      "If you can take, you must. If the same piece can then take again, it goes on: tap the next square.",
+      "A man that reaches the last row becomes a king and stops there. Kings move and take one square at a time, forwards and backwards.",
+      "The pieces you can move have a green ring. 40 moves each without taking or moving a man is a draw.",
+      TOGETHER
+    ]]]
+  },
+  reversi: {
+    title: "Reversi",
+    intro: "Have the most discs of your colour when nobody can play any more.",
+    sections: [["Playing", [
+      "Dark starts. Place a disc so that a line of the other side's discs lies between it and another of yours: they all turn over to your colour.",
+      "A disc can only go where it turns at least one over; those squares have a dot.",
+      "If you have no move, the other side plays again. Corners can never be turned over.",
+      TOGETHER
+    ]]]
+  },
+  seabattle: {
+    title: "Sea battle",
+    intro: "Sink the five ships hidden in the other side's sea before they sink yours.",
+    sections: [["Playing", [
+      "Place ships of 5, 4, 3, 3 and 2 squares, across or down. They may touch but not overlap. Place them for me does it at random.",
+      "Then fire at their sea, one square at a time. A hit gives you another shot; a miss passes the turn.",
+      "White dot: a miss. Red cross: a hit. Dark red: the whole ship is sunk.",
+      "Against the computer: easy fires mostly at random, medium follows up its hits, hard works out where the ships can still be.",
+      TOGETHER
+    ]]]
+  },
+  dailyword: {
+    title: "Word of the day",
+    intro: "Find the five-letter word in six tries. Everyone gets the same one, and a new one comes at midnight.",
+    sections: [["Playing", [
+      "Type any five-letter word and press Enter. Green: the right letter in the right place. Yellow: in the word, somewhere else. Grey: not in the word.",
+      "A letter is coloured at most as many times as it is in the word.",
+      "Accents do not matter: É counts as E. Spanish has Ñ.",
+      "There is one word a day in each language. The others' colours show once you are done, without their letters."
+    ]]]
+  },
+  minesweeper: {
+    title: "Minesweeper",
+    intro: "Open every square that has no mine.",
+    sections: [["Playing", [
+      "A number says how many of the eight squares around it hold a mine. The first tap is always safe.",
+      "Mark a mine with Flag on (or the right mouse button). A flagged square cannot be opened by mistake.",
+      "Tap an open number whose flags are all set to open the other squares around it. If a flag is wrong, that loses."
+    ]]]
+  },
+  merge: {
+    title: "2048",
+    intro: "Slide the tiles; two equal ones that meet become one, worth double. Reach 2048.",
+    sections: [["Playing", [
+      "Swipe on the board, use the arrow keys or the arrow buttons: every tile slides as far as it can.",
+      "After each move a new 2 (sometimes a 4) appears. Each merge adds the new tile to your score.",
+      "The game ends when no move is left. You can go on after 2048. Your best score is kept, even from a game you left."
+    ]]]
+  },
+  nonogram: {
+    title: "Nonogram",
+    intro: "Fill the right squares to make the picture. The numbers beside each row and column say which.",
+    sections: [["Playing", [
+      "3 1 means three filled squares in a row, then at least one empty, then one filled.",
+      "Cross out squares you know are empty. Drag to mark several at once.",
+      "A clue turns grey when its line has those runs (they can still be in the wrong place). Check shows mistakes in red.",
+      "You never need to guess. Pictures have a name, shown at the end; patterns are random."
+    ]]]
+  },
+  solitaire: {
+    title: "Solitaire",
+    intro: "Bring all 52 cards home: four piles at the top right, one per suit, from ace to king.",
+    sections: [["Playing", [
+      "On the table, build down in alternate colours: a red 6 goes on a black 7. Cards in order move together. Only a king goes to an empty pile.",
+      "Tap the face-down cards at the top left to turn over one or three. When they run out, tap again to start over, as often as you like.",
+      "Tap a card, then the place where it goes (outlined). Tap the same card twice to send it to the best place.",
+      "Undo takes back up to 60 moves. Not every deal can be won."
+    ]]]
   }
 };
 

@@ -7,7 +7,6 @@ import { HttpError, withTransaction } from "../http.js";
 
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const FINISHED_SHOWN = 30;
-const HEARTBEAT_MS = 25000;
 
 function replay(row) {
   const game = new Chess(row.initial_fen);
@@ -51,47 +50,6 @@ function ending(game) {
   if (game.isThreefoldRepetition()) return ["1/2-1/2", "threefold repetition"];
   if (game.isDrawByFiftyMoves()) return ["1/2-1/2", "fifty-move rule"];
   return null;
-}
-
-export function createHub() {
-  const clients = new Map();   // user id -> Set of responses
-  const timer = setInterval(() => {
-    for (const set of clients.values()) for (const response of set) response.write(": ping\n\n");
-  }, HEARTBEAT_MS);
-  timer.unref();
-  return {
-    subscribe(request, response, userId) {
-      response.writeHead(200, {
-        "Content-Type": "text/event-stream; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-        "X-Accel-Buffering": "no"
-      });
-      response.write("retry: 3000\n\n");
-      if (!clients.has(userId)) clients.set(userId, new Set());
-      clients.get(userId).add(response);
-      request.on("close", () => {
-        clients.get(userId)?.delete(response);
-        if (clients.get(userId)?.size === 0) clients.delete(userId);
-      });
-    },
-    send(row) {
-      for (const userId of new Set([row.white_id, row.black_id])) {
-        const data = `event: game\ndata: ${JSON.stringify(view(row, userId))}\n\n`;
-        for (const response of clients.get(userId) ?? []) response.write(data);
-      }
-    },
-    count() {
-      let n = 0;
-      for (const set of clients.values()) n += set.size;
-      return n;
-    },
-    close() {
-      clearInterval(timer);
-      for (const set of clients.values()) for (const response of set) response.end();
-      clients.clear();
-    }
-  };
 }
 
 function load(database, id, userId) {

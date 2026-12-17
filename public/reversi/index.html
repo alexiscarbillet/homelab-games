@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#15181e" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <!-- use-credentials: without it the browser asks for this file without the lab certificate. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <title>Reversi | Homelab Games</title>
+    <link rel="stylesheet" href="/common.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-theme="auto">
+    <header class="site-header">
+      <div class="brand-group">
+        <a class="home-link" href="https://home.lab.internal/" aria-label="Homepage, all apps" title="All apps">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+        </a>
+        <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
+      </div>
+      <span class="crumb">Reversi</span>
+      <div class="user-tools" id="user-tools" hidden>
+        <span class="user-name" id="user-name"></span>
+      </div>
+    </header>
+    <main class="stack">
+      <form class="card row" id="setup">
+        <label class="field">Opponent
+          <select id="mode"><option value="computer">Computer</option><option value="local">Two players, this device</option></select>
+        </label>
+        <label class="field" id="difficulty-field">Level
+          <select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+        </label>
+        <label class="field" id="first-field">Who starts
+          <select id="first"><option value="random">Random</option><option value="you">You</option><option value="computer">The other side</option></select>
+        </label>
+        <button class="button primary" type="submit">New game</button>
+        <div class="stats" id="stats"></div>
+      </form>
+      <section class="card" id="matches" hidden></section>
+      <section class="stack" id="game" hidden>
+        <p class="muted small vs-title" id="versus"></p>
+        <p class="status-line" id="status" role="status"></p>
+        <p class="rv-count" id="count"></p>
+        <div class="squares rv" id="board"></div>
+        <div class="row"><button class="button quiet" id="resign" type="button">Resign</button></div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

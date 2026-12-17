@@ -6,8 +6,9 @@ import {
   categorySummary, getPuzzle, listPuzzles, loadCatalogue, nextPuzzle, recordAttempt, resetProgress
 } from "./puzzles.js";
 import {
-  createGame, createHub, deleteGame, draw, gameView, listGames, playMove, resign, undo, viewFor
+  createGame, deleteGame, draw, gameView, listGames, playMove, resign, undo, viewFor
 } from "./games.js";
+import { createHub } from "../hub.js";
 
 const JS = "text/javascript; charset=utf-8";
 const CSS = "text/css; charset=utf-8";
@@ -20,7 +21,7 @@ export function chess({ database, clock, root }) {
   const counters = { moves: 0, attempts: { solved: 0, failed: 0 } };
   const file = (path) => resolve(root, path);
   const publish = (row) => {
-    hub.send(row);
+    for (const id of new Set([row.white_id, row.black_id])) hub.send(id, "game", viewFor(row, id));
     return row;
   };
 
