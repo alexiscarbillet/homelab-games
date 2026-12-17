@@ -11,6 +11,8 @@ game (and read its rules), then
 | Four in a row | `/fourinarow/` | The same three ways to play |
 | Reversi | `/reversi/` | The same three ways to play |
 | Sea battle | `/seabattle/` | Hide five ships and find theirs, against another account or the computer |
+| Crazy 8 | `/crazyeights/` | Family rules (8 names the suit, 2 makes the other draw, jack and ace play again), against another account or the computer |
+| Rami | `/rami/` | French rummy: two packs and four jokers, 51 points to open, against another account or the computer |
 | Word tiles | `/tiles/` | A crossword tile game against another account or the computer (EN, FR, ES) |
 | Word of the day | `/dailyword/` | Five letters, six tries, the same word for everyone each day (EN, FR, ES) |
 | Crossword | `/crossword/` | A new criss-cross grid with clues each time, by theme (EN, FR, ES) |
@@ -69,11 +71,11 @@ Content-Security-Policy (`script-src 'self'`, no inline styles or scripts).
   Each engine has `create`, `act` and `view`; `POST /<game>/api/plays/:id {action: "give-up"}`
   works for all. Starting a new game counts an unfinished one as lost.
 - Games between two accounts (`src/matches.js`, table `matches`) work for every engine with a
-  `match`: checkers, four in a row, reversi, sea battle and word tiles. Each player sees only
-  their own view (the other fleet and rack stay on the server), moves arrive live over
+  `match`: checkers, four in a row, reversi, sea battle, crazy 8, rami and word tiles. Each player sees only
+  their own view (the other fleet, rack or hand stays on the server), moves arrive live over
   Server-Sent Events (`src/hub.js`, shared with chess), and the landing page says when it is
   your turn. `src/versus.js` builds an engine from a set of board rules, with the computer's
-  look-ahead search; `public/versus.js` is their shared page code.
+  look-ahead search; `public/versus.js` is their shared page code, `public/cards.js` draws the playing cards.
 - Word of the day (`src/daily.js`, table `daily_words`) changes at midnight in the server's
   time zone, so set `TZ`. The others' colours show once you are done, never their letters.
 - Rules for every game: `public/rules.js` (Rules on each landing card and in each game header).
@@ -101,6 +103,14 @@ the dictionary (`src/tiles/movegen.js`; ~10 MB per language, loaded on first use
 5-20 ms per move, up to ~150 ms with blanks); easy picks a modest short word, medium a good
 play, hard the best score. Your plays are checked by the same scoring code. Hint lays the best
 play on the board for you.
+
+### Card games
+
+Cards are numbers: 0-51 a pack as in solitaire (suit = card / 13, rank = card % 13), and in
+rami 52-103 the second pack and 104-107 the jokers. Rami checks melds in `readMeld` (it places
+the joker and the ace itself, so the page only sends card ids); its computer finds the best
+melds in its hand with a bounded search (`plan`). If rami's stock runs out three times, or after
+300 turns, the game is a draw.
 
 ### Number target
 
@@ -163,7 +173,8 @@ Play actions: word search `find {from, to}`; crossword `save|check|reveal {fill,
 hangman `guess {letter}`, `hint`; word tiles `play {tiles}`, `check {tiles}`, `hint`,
 `exchange {letters}`, `pass`, `resign`; tic-tac-toe `move {cell}`; number target
 `answer {steps, value}`; checkers, four in a row and
-reversi `move {move}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; the other actions
+reversi `move {move}`; crazy 8 `play {card, suit?}`, `draw`, `pass`; rami `draw {from: stock|discard}`,
+`meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; the other actions
 are at the top of, or in `act` of, each `src/play/*.js`.
 
 Metrics: `homelab_games_*` (database, users, dictionaries loaded, `plays{game,status}`,

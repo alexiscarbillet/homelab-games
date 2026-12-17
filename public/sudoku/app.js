@@ -1,3 +1,4 @@
+import { rulesButton } from "/rules.js";
 const THEMES = [["auto", "Like the device"], ["light", "Light"], ["dark", "Night"], ["paper", "Paper"], ["mint", "Mint"]];
 const $ = (id) => document.getElementById(id);
 const views = ["login", "home", "rank", "puzzle", "settings"];
@@ -104,7 +105,7 @@ async function showRank(id, status) {
   const data = await api(`api/puzzles?rank=${id}&status=${state.list.status}&limit=300`);
   $("list-count").textContent = data.total ? `${data.total} puzzles` : "Nothing here yet.";
   $("tiles").replaceChildren(...data.items.map((p) => el("a", {
-    className: `tile ${p.status}`,
+    className: `puzzle-tile ${p.status}`,
     text: String(p.id),
     attrs: { href: `#/puzzle/${p.id}`, title: `${p.givens} given · ${p.status}` }
   })));
@@ -427,6 +428,7 @@ function signedIn(user) {
   $("nav").hidden = false;
   $("user-tools").hidden = false;
   $("user-name").textContent = user.username;
+  if (!document.querySelector("#user-tools .button")) rulesButton("sudoku");
 }
 
 async function route() {

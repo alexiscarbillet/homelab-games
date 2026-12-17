@@ -30,6 +30,8 @@ import { minesweeper } from "./play/minesweeper.js";
 import { merge } from "./play/merge.js";
 import { nonogram } from "./play/nonogram.js";
 import { solitaire } from "./play/solitaire.js";
+import { crazyeights } from "./play/crazyeights.js";
+import { rami } from "./play/rami.js";
 import { daily } from "./daily.js";
 import { createHub } from "./hub.js";
 import { loadedLanguages } from "./words/dictionary.js";
@@ -42,6 +44,7 @@ const LANDING = new Map([
   ["/common.js", [resolve(ROOT, "public/common.js"), JS]],
   ["/versus.js", [resolve(ROOT, "public/versus.js"), JS]],
   ["/rules.js", [resolve(ROOT, "public/rules.js"), JS]],
+  ["/cards.js", [resolve(ROOT, "public/cards.js"), JS]],
   ["/common.css", [resolve(ROOT, "public/common.css"), "text/css; charset=utf-8"]],
   ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]],
   ["/icon-192.png", [resolve(ROOT, "public/icon-192.png"), "image/png"]],
@@ -62,7 +65,7 @@ export function createApp({
   const context = { database, clock, root: ROOT, hub };
   const plays = [
     wordsearch, crossword, hangman, tiles, tictactoe, numbers,
-    fourinarow, checkers, reversi, seabattle, minesweeper, merge, nonogram, solitaire
+    fourinarow, checkers, reversi, seabattle, crazyeights, rami, minesweeper, merge, nonogram, solitaire
   ].map((engine) => playGame(engine, context));
   const games = new Map([chess(context), sudoku(context), daily(context), ...plays].map((g) => [g.id, g]));
   // With METRICS_PORT set, /metrics is served only there (createMetricsServer): the app port is

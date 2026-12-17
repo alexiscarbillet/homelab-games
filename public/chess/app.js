@@ -1,6 +1,7 @@
 import { Chess } from "./vendor/chess.js";
 import { Chessground } from "./vendor/chessground.js";
 import { Trainer } from "./trainer.js";
+import { rulesButton } from "/rules.js";
 
 const THEMES = [
   ["brown", "Walnut"], ["green", "Tournament"], ["blue", "Ocean"],
@@ -91,6 +92,7 @@ function choosePromotion() {
 
 function applyTheme() {
   document.body.dataset.board = state.user?.boardTheme ?? "brown";
+  document.body.dataset.theme = state.user?.theme ?? "auto";
 }
 
 // ---------------------------------------------------------------- boards
@@ -166,7 +168,7 @@ async function showCategory(id, status) {
     ? (wanted === "unsolved" ? "Every puzzle here is solved." : "No puzzles here yet.")
     : `${data.total} puzzles${data.total > PAGE ? ` · ${offset + 1}–${Math.min(offset + PAGE, data.total)}` : ""}`;
   $("tiles").replaceChildren(...data.items.map((p) => el("a", {
-    className: `tile ${p.status}`,
+    className: `puzzle-tile ${p.status}`,
     text: String(p.id),
     attrs: { href: `#/puzzle/${p.id}`, title: `Puzzle ${p.id} · ${p.status}` }
   })));
@@ -500,6 +502,7 @@ function signedIn(user) {
   $("nav").hidden = false;
   $("user-tools").hidden = false;
   $("user-name").textContent = user.username;
+  if (!document.querySelector("#user-tools .button")) rulesButton("chess");
   connectEvents();
   api("api/games").then(({ games }) => {
     state.games = new Map(games.map((g) => [g.id, g]));

@@ -99,7 +99,7 @@ label.field { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--muted)
 .game-card .langs { font-size: 0.8rem; color: var(--muted); }
 .games-group { margin: 1.6rem 0 0; }
 .your-turn { font-weight: 700; color: var(--accent); }
-.title-row { justify-content: space-between; align-items: center; }
+.title-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .icon-chess { background: #4e7c31; } .icon-sudoku { background: #3949ab; } .icon-tiles { background: #b7791f; }
 .icon-crossword { background: #2b6cb0; } .icon-wordsearch { background: #2f855a; } .icon-hangman { background: #9b2c2c; }
 .icon-tictactoe { background: #6b46c1; } .icon-numbers { background: #c05621; }
@@ -361,3 +361,49 @@ button.pc.back { cursor: pointer; font-weight: 700; }
   opacity: .7;
 }
 .home-link:hover, .home-link:focus-visible { opacity: 1; background: rgb(128 128 128 / 18%); }
+
+/* Chess and sudoku: their sections, puzzle lists and settings */
+.nav { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.nav a { text-decoration: none; padding: 0.4rem 0.8rem; border-radius: 6px; color: var(--muted); }
+.nav a.active, .nav a:hover { color: var(--text); background: var(--surface-2); }
+.badge { background: var(--accent); color: var(--accent-text); border-radius: 99px; padding: 0 0.45rem; font-size: 0.8rem; font-weight: 700; }
+.back { color: var(--muted); text-decoration: none; display: inline-block; margin-bottom: 0.6rem; }
+.filters { display: flex; gap: 0.3rem; margin: 1rem 0 0.4rem; flex-wrap: wrap; }
+.filters button { font: inherit; border: 1px solid var(--line); padding: 0.35rem 0.9rem; border-radius: 99px; cursor: pointer; background: var(--surface); color: var(--muted); }
+.filters button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.puzzle-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0.4rem; }
+.puzzle-tile { text-align: center; text-decoration: none; padding: 0.45rem 0; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.puzzle-tile:hover { background: var(--surface-2); }
+.puzzle-tile.playing { border-color: var(--accent); }
+.puzzle-tile.solved { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.progress { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); margin-top: 0.6rem; }
+.progress .solved { background: var(--accent); }
+.pager { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; }
+
+/* Card games: Crazy 8 and Rami (the cards come from /cards.js) */
+.cards-table { --w: clamp(42px, 11.5vw, 64px); --h: calc(var(--w) * 1.4); display: grid; gap: 0.9rem; }
+.cards-table .pc .suit, .cards-table .pc .as { left: 4px; right: auto; top: calc(var(--w) * 0.42); }
+.cards-table .pc .as { font-size: calc(var(--w) * 0.28); font-weight: 800; color: #16181d; }
+.cards-table .pc:disabled { cursor: default; }
+.cards-table .pc.back { display: grid; place-items: center; font-weight: 700; }
+.cards-table .pc.joker .rank { color: #7a3db8; }
+.cards-middle, .cards-their { align-items: center; gap: 1rem; }
+.cards-middle p { margin: 0; flex: 1 1 12rem; }
+.cards-pile { display: grid; justify-items: center; gap: 0.2rem; }
+.hand { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 10px; }
+.hand .pc.fits:not(:disabled) { box-shadow: 0 0 0 2px var(--good); }
+.hand .pc.picked { transform: translateY(-10px); box-shadow: 0 0 0 3px #e0a100; }
+.hand .pc.new, .hand .pc.taken { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.small-hand { --w: clamp(22px, 5.5vw, 30px); --h: calc(var(--w) * 1.4); gap: 0; padding: 0; }
+.small-hand .pc + .pc { margin-left: calc(var(--w) * -0.35); }
+.small-hand .pc .suit { display: none; }
+.melds { --w: clamp(30px, 7.5vw, 44px); --h: calc(var(--w) * 1.4); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.melds p { margin: 0; }
+.meld { display: flex; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: inherit; color: inherit; }
+.meld.theirs { background: var(--surface-2); }
+.meld.waiting { border-style: dashed; border-color: var(--accent); }
+button.meld:not(:disabled) { cursor: pointer; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.meld .pc + .pc { margin-left: calc(var(--w) * -0.42); }
+.suit-button { font-size: 1.4rem; min-width: 3rem; }
+.suit-button.red { color: #c01f1f; }
+.icon-crazyeights { background: #b0306a; } .icon-rami { background: #2e6f73; }

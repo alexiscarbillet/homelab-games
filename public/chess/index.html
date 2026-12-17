@@ -3,35 +3,32 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#262421" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#15181e" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <!-- use-credentials: without it the browser asks for this file without the lab certificate. -->
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <title>Chess | Homelab</title>
+    <link rel="stylesheet" href="/common.css">
     <link rel="stylesheet" href="vendor/chessground.base.css">
     <link rel="stylesheet" href="vendor/chessground.cburnett.css">
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body data-theme="auto">
     <header class="site-header">
       <div class="brand-group">
         <a class="home-link" href="https://home.lab.internal/" aria-label="Homepage, all apps" title="All apps">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
         </a>
-        <a class="brand" href="#/puzzles" aria-label="Homelab Chess">
-          <span class="brand-icon" aria-hidden="true">&#9822;&#xFE0E;</span>
-          <span>homelab <strong>chess</strong></span>
-        </a>
+        <a class="brand" href="/" aria-label="All games"><span class="brand-icon" aria-hidden="true">&#9670;</span><span>homelab <strong>games</strong></span></a>
       </div>
+      <span class="crumb">Chess</span>
       <nav class="nav" id="nav" hidden>
-        <a href="/">&larr; All games</a>
         <a href="#/puzzles" data-nav="puzzles">Puzzles</a>
         <a href="#/play" data-nav="play">Play <span class="badge" id="your-turn" hidden></span></a>
         <a href="#/settings" data-nav="settings">Settings</a>
-        <a href="/#rules-chess">Rules</a>
       </nav>
       <div class="user-tools" id="user-tools" hidden>
         <span class="user-name" id="user-name"></span>
@@ -64,7 +61,7 @@
           <button type="button" data-status="all">All</button>
         </div>
         <p class="muted" id="list-count"></p>
-        <div class="tiles" id="tiles"></div>
+        <div class="puzzle-tiles" id="tiles"></div>
         <div class="pager">
           <button class="button quiet" id="prev-page" type="button">Previous</button>
           <button class="button quiet" id="next-page" type="button">More</button>
@@ -113,7 +110,7 @@
           <p class="error" id="new-game-error" role="alert" hidden></p>
         </form>
         <h2>Your games</h2>
-        <ul class="games" id="games"></ul>
+        <ul class="chess-games" id="games"></ul>
       </section>
 
       <section class="play-area" id="view-game" hidden>

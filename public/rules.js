@@ -201,6 +201,37 @@ export const RULES = {
       "You never need to guess. Pictures have a name, shown at the end; patterns are random."
     ]]]
   },
+  crazyeights: {
+    title: "Crazy 8",
+    intro: "Be the first to play all your cards. Each of you starts with 7.",
+    sections: [["Playing", [
+      "Play one card of the same suit or the same rank as the card on top. The cards that fit have a green ring.",
+      "An 8 goes on anything: you then say which suit the next card must be.",
+      "A 2 makes the other side draw two cards, unless they play a 2 too: then the next one draws four, and so on.",
+      "A jack or an ace gives you another turn straight away.",
+      "If you cannot or do not want to play, tap the face-down pile to draw one card. If it fits you may play it at once; otherwise, or if you pass, it is the other side's turn.",
+      TOGETHER
+    ]]]
+  },
+  rami: {
+    title: "Rami",
+    intro: "The French family rummy: be the first with no cards left. Two packs and four jokers; 13 cards each.",
+    sections: [["A turn", [
+      "Draw one card: from the face-down pile, or the top card of the discard pile.",
+      "Then lay down melds, and once you have opened add cards to any meld on the table, yours or the other side's.",
+      "End by discarding one card. You cannot throw back the card you just took from the discard pile.",
+      "You win as soon as your last card is laid down or discarded."
+    ]], ["Melds", [
+      "A set: 3 or 4 cards of the same rank, all of different suits.",
+      "A run: 3 or more following cards of one suit. The ace goes below the 2 (A-2-3) or above the king (Q-K-A), not both.",
+      "A joker stands for any card, at most one per meld. Once you have opened, you may swap a joker on the table for the card it stands for and take the joker.",
+      "Opening: your first melds, laid down together, must be worth 51 points or more. Cards 2 to 10 count their value, jack, queen and king 10, the ace 11 (1 in A-2-3); a joker counts as the card it stands for."
+    ]], ["On the page", [
+      "Tap cards to pick them, then Make a meld; repeat, then Lay down. To add to the table, pick cards and tap the meld.",
+      "If the face-down pile runs out three times, or after 300 turns, the game ends in a draw.",
+      TOGETHER
+    ]]]
+  },
   solitaire: {
     title: "Solitaire",
     intro: "Bring all 52 cards home: four piles at the top right, one per suit, from ace to king.",
