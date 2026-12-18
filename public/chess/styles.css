@@ -70,7 +70,8 @@ cg-board square.check { background: radial-gradient(ellipse at center, #ff0000 0
 .game-row:hover { background: var(--surface-2); }
 .game-row.attention { box-shadow: inset 4px 0 0 var(--accent); }
 
-/* Settings: board colours */
+/* Settings: board colours, and piece sets (the white knight of each set on the chosen board,
+   from pieces/previews.css). */
 .themes { gap: 0.8rem; }
 .theme {
   font: inherit; color: var(--text); background: var(--bg); border: 2px solid transparent;
@@ -80,6 +81,10 @@ cg-board square.check { background: radial-gradient(ellipse at center, #ff0000 0
 .swatch {
   width: 96px; height: 96px; border-radius: 4px;
   background: repeating-conic-gradient(var(--dark) 0% 25%, var(--light) 0% 50%) 0 0 / 50% 50%;
+}
+/* Longhands only: the image is the knight from previews.css (more specific than .swatch). */
+.swatch.piece-preview {
+  background-color: var(--light); background-position: center; background-size: 80%; background-repeat: no-repeat;
 }
 
 dialog#promotion { border: 0; border-radius: 10px; background: var(--surface); color: var(--text); padding: 0.8rem; }

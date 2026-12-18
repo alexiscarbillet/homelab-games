@@ -10,7 +10,7 @@
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BOARD_THEMES, THEMES, createDatabase, defaultDatabasePath, ensureUser } from "./database.js";
+import { BOARD_THEMES, PIECE_SETS, THEMES, createDatabase, defaultDatabasePath, ensureUser } from "./database.js";
 import { authzMetrics, identityFromRequest, recordDenied } from "./identity.js";
 import { HttpError, dbMetrics, gauges, logError, readJson, sendJson, sendMetrics, staticFiles } from "./http.js";
 import { chess } from "./chess/routes.js";
@@ -85,10 +85,12 @@ export function createApp({
     return { ...ensureUser(database, identity.user, clock()), role: identity.role };
   }
 
-  // One shape for every page: chess reads boardTheme, sudoku theme and showMistakes.
+  // One shape for every page: chess reads boardTheme and pieceSet, sudoku theme and showMistakes.
+  // A set taken out of PIECE_SETS falls back to the default.
   const me = (user) => ({
     id: user.id, username: user.username, role: user.role, theme: user.theme_auto ? "auto" : user.theme,
-    showMistakes: user.show_mistakes === 1, boardTheme: user.board_theme
+    showMistakes: user.show_mistakes === 1, boardTheme: user.board_theme,
+    pieceSet: PIECE_SETS.includes(user.piece_set) ? user.piece_set : PIECE_SETS[0]
   });
 
   function metrics() {
@@ -118,13 +120,15 @@ export function createApp({
     const theme = payload.theme === undefined || auto ? user.theme : payload.theme;
     const show = payload.showMistakes ?? user.show_mistakes === 1;
     const board = payload.boardTheme ?? user.board_theme;
+    const pieces = payload.pieceSet ?? user.piece_set;
     if (!THEMES.includes(theme)) throw new HttpError(400, "Unknown theme.");
     if (typeof show !== "boolean") throw new HttpError(400, "showMistakes must be true or false.");
     if (!BOARD_THEMES.includes(board)) throw new HttpError(400, "Unknown board theme.");
-    database.prepare("UPDATE users SET theme = ?, theme_auto = ?, show_mistakes = ?, board_theme = ? WHERE id = ?")
-      .run(theme, auto ? 1 : 0, show ? 1 : 0, board, user.id);
+    if (payload.pieceSet !== undefined && !PIECE_SETS.includes(pieces)) throw new HttpError(400, "Unknown piece set.");
+    database.prepare("UPDATE users SET theme = ?, theme_auto = ?, show_mistakes = ?, board_theme = ?, piece_set = ? WHERE id = ?")
+      .run(theme, auto ? 1 : 0, show ? 1 : 0, board, pieces, user.id);
     return sendJson(response, 200, {
-      user: me({ ...user, theme, theme_auto: auto ? 1 : 0, show_mistakes: show ? 1 : 0, board_theme: board })
+      user: me({ ...user, theme, theme_auto: auto ? 1 : 0, show_mistakes: show ? 1 : 0, board_theme: board, piece_set: pieces })
     });
   }
 

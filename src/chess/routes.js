@@ -14,6 +14,7 @@ import {
   createGame, deleteGame, draw, gameView, listGames, playMove, resign, undo, viewFor
 } from "./games.js";
 import { createHub } from "../hub.js";
+import { PIECE_SETS } from "../database.js";
 
 const JS = "text/javascript; charset=utf-8";
 const CSS = "text/css; charset=utf-8";
@@ -83,7 +84,10 @@ export function chess(context) {
       ["/vendor/chess.js", [file("node_modules/chess.js/dist/esm/chess.js"), JS]],
       ["/vendor/chessground.js", [file("node_modules/chessground/dist/chessground.min.js"), JS]],
       ["/vendor/chessground.base.css", [file("node_modules/chessground/assets/chessground.base.css"), CSS]],
-      ["/vendor/chessground.cburnett.css", [file("node_modules/chessground/assets/chessground.cburnett.css"), CSS]]
+      ["/vendor/chessground.cburnett.css", [file("node_modules/chessground/assets/chessground.cburnett.css"), CSS]],
+      // The other piece sets (tools/build-pieces.mjs; licences in the README).
+      ["/pieces/previews.css", [file("public/chess/pieces/previews.css"), CSS]],
+      ...PIECE_SETS.slice(1).map((set) => [`/pieces/${set}.css`, [file(`public/chess/pieces/${set}.css`), CSS]])
     ]),
 
     metrics() {

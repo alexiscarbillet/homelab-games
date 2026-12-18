@@ -7,6 +7,11 @@ const THEMES = [
   ["brown", "Walnut"], ["green", "Tournament"], ["blue", "Ocean"],
   ["gray", "Slate"], ["purple", "Amethyst"], ["ice", "Ice"]
 ];
+// lichess.org's piece sets (the ids of PIECE_SETS in src/database.js; licences in the README).
+const PIECE_SETS = [
+  ["cburnett", "Classic"], ["merida", "Merida"], ["chessnut", "Chessnut"], ["fantasy", "Fantasy"],
+  ["celtic", "Celtic"], ["spatial", "Spatial"], ["mpchess", "MPChess"], ["papercut", "Papercut"]
+];
 const PAGE = 200;
 const $ = (id) => document.getElementById(id);
 const views = ["login", "categories", "category", "puzzle", "play", "game", "settings"];
@@ -100,6 +105,9 @@ function choosePromotion() {
 
 function applyTheme() {
   document.body.dataset.board = state.user?.boardTheme ?? "brown";
+  const set = state.user?.pieceSet ?? "cburnett";
+  const href = set === "cburnett" ? "vendor/chessground.cburnett.css" : `pieces/${set}.css`;
+  if ($("piece-css").getAttribute("href") !== href) $("piece-css").setAttribute("href", href);
   document.body.dataset.theme = state.user?.theme ?? "auto";
 }
 
@@ -613,19 +621,23 @@ function connectEvents() {
 
 function showSettings() {
   show("settings");
-  $("themes").replaceChildren(...THEMES.map(([id, label]) => {
+  // One radio button per choice; picture: the swatch's look (styles.css), set by its data attribute.
+  const choices = (list, current, key, picture, attribute) => list.map(([id, label]) => {
     const button = el("button", {
       className: "theme",
-      attrs: { type: "button", role: "radio", "aria-checked": String(state.user.boardTheme === id), "data-board": id }
-    }, [el("span", { className: "swatch", attrs: { "aria-hidden": "true" } }), el("span", { text: label })]);
+      attrs: { type: "button", role: "radio", "aria-checked": String(current === id), [attribute]: id }
+    }, [el("span", { className: picture, attrs: { "aria-hidden": "true", [attribute]: id } }), el("span", { text: label })]);
     button.addEventListener("click", async () => {
-      const { user } = await api("api/me/settings", { method: "PUT", body: { boardTheme: id } });
+      const { user } = await api("api/me/settings", { method: "PUT", body: { [key]: id } });
       state.user = user;
       applyTheme();
       showSettings();
     });
     return button;
-  }));
+  });
+  $("themes").replaceChildren(...choices(THEMES, state.user.boardTheme, "boardTheme", "swatch", "data-board"));
+  $("piece-sets").replaceChildren(
+    ...choices(PIECE_SETS, state.user.pieceSet ?? "cburnett", "pieceSet", "swatch piece-preview", "data-pieces"));
 }
 
 // ---------------------------------------------------------------- shell

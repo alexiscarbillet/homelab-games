@@ -4,9 +4,11 @@ import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { withTransaction } from "./http.js";
 
-// theme: the site and word games (and sudoku); board_theme: the chess board squares.
+// theme: the site and word games (and sudoku); board_theme: the chess board squares;
+// piece_set: the chess pieces (lichess.org's sets, public/chess/pieces; licences in the README).
 export const THEMES = ["light", "dark", "paper", "mint"];
 export const BOARD_THEMES = ["brown", "green", "blue", "gray", "purple", "ice"];
+export const PIECE_SETS = ["cburnett", "merida", "chessnut", "fantasy", "celtic", "spatial", "mpchess", "papercut"];
 
 // One row per game played. No CHECK on game: the list of games is the code's (app.js).
 const PLAYS = `(
@@ -49,6 +51,7 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       theme TEXT NOT NULL DEFAULT 'light' CHECK(theme IN (${list(THEMES)})),
       show_mistakes INTEGER NOT NULL DEFAULT 1 CHECK(show_mistakes IN (0, 1)),
       board_theme TEXT NOT NULL DEFAULT 'brown' CHECK(board_theme IN (${list(BOARD_THEMES)})),
+      piece_set TEXT NOT NULL DEFAULT 'cburnett',
       created_at TEXT NOT NULL,
       -- 1: light or dark like the device; 0: the theme above.
       theme_auto INTEGER NOT NULL DEFAULT 1 CHECK(theme_auto IN (0, 1))
@@ -184,6 +187,11 @@ export function createDatabase(dbPath = defaultDatabasePath()) {
       COMMIT;
     `);
   }
+  // Databases from before 2026-12-18 have no piece set. No CHECK on it, as for plays.game: the
+  // list is the code's, and a set taken out later must not make the table refuse old rows.
+  if (!columns.includes("piece_set")) {
+    database.exec("ALTER TABLE users ADD COLUMN piece_set TEXT NOT NULL DEFAULT 'cburnett'");
+  }
   // Databases from before 2026-12-17 only accept the seven games of that time: SQLite cannot drop
   // a CHECK, so the table is copied into a new one. Every row is kept (darts included).
   const { sql } = database.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'plays'").get();
@@ -208,6 +216,6 @@ export function ensureUser(database, username, now = new Date()) {
     ON CONFLICT(username) DO NOTHING
   `).run(randomUUID(), username, now.toISOString());
   return database.prepare(
-    "SELECT id, username, theme, theme_auto, show_mistakes, board_theme FROM users WHERE username = ?"
+    "SELECT id, username, theme, theme_auto, show_mistakes, board_theme, piece_set FROM users WHERE username = ?"
   ).get(username);
 }

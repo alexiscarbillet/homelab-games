@@ -160,6 +160,20 @@ kubectl -n apps exec deploy/games -- rm -r /data/import
 | `data/chess/puzzles.json` | `{id, category, fen, moves (UCI), rating, prompt, line}`, plus `lichess` (the puzzle's Lichess id), built by `node tools/chess/import-lichess.js lichess_db_puzzle.csv.zst` from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0; the 300 MB download is not committed). It keeps well-tried puzzles (popularity 90+, 1,000+ plays, settled rating), spreads each category evenly over 100-point rating bands, and picks by a hash of the Lichess id, so the same download gives the same file. Categories: mate in one, two and three (600, 1,500, 800), opening traps (600), endgames (800) and middlegame sacrifices (700), the last three without mates. Lichess gives the position before the opponent's move; the import plays that move. Every puzzle was solved end to end with `public/chess/trainer.js` (the tests run a sample). Running the import again with a newer download changes the puzzles behind existing ids, which resets progress. |
 | `data/sudoku/puzzles.json` | `npm run sudoku:generate` (seeded: the same file every time). Fills a random grid, removes numbers while the solution stays unique, down to the rank's count. Changing `PER_RANK` or the seed changes the puzzles behind existing ids. |
 | `data/bank/`, `data/words/` | see Words above |
+| `public/chess/pieces/` | the piece sets other than cburnett (chessground's own), built by `node tools/build-pieces.mjs <folder>` from lichess.org's SVGs (`public/piece/<set>/` in [lila](https://github.com/lichess-org/lila), commit 6a5f9bd, 2026-12-18), one CSS file per set and `previews.css` (the white knights shown in Settings). Only sets whose licence allows a public repository; the non-commercial and freeware ones are left out. |
+
+### Chess piece sets
+
+Chosen in chess Settings (`PIECE_SETS` in `src/database.js` and `public/chess/app.js`).
+
+| Set | Author | Licence |
+| --- | --- | --- |
+| cburnett (Classic, the default) | Colin M.L. Burnett | GPLv2+ |
+| merida | Armando Hernandez Marroquin | GPLv2+ |
+| chessnut | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) | Apache-2.0 |
+| fantasy, celtic, spatial | [Maurizio Monge](https://github.com/maurimo/chess-art) | MIT |
+| mpchess | [Maxime Chupin](https://github.com/chupinmaxime) | GPLv3+ |
+| papercut | [Nikolay Anzarov](https://nikoichu.itch.io/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Built on [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause) and
 [chessground](https://github.com/lichess-org/chessground) (GPL-3.0), served from `node_modules`. The container image includes chessground, so publishing the

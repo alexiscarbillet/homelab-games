@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createApp } from "../../src/app.js";
-import { createDatabase, ensureUser } from "../../src/database.js";
+import { PIECE_SETS, createDatabase, ensureUser } from "../../src/database.js";
 
 // Traefik's passTLSClientCert header for a personal certificate (src/identity.js).
 const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
@@ -75,6 +75,20 @@ test("sign in, settings and the static app", async (t) => {
   assert.equal((await alex("/chess/api/me/settings", { method: "PUT", body: { boardTheme: "nope" } })).status, 400);
   const changed = await alex("/chess/api/me/settings", { method: "PUT", body: { boardTheme: "blue" } });
   assert.equal(changed.body.user.boardTheme, "blue");
+  // Piece sets: cburnett by default, one of PIECE_SETS, the board theme kept; each set's CSS served.
+  assert.equal(me.body.user.pieceSet, "cburnett");
+  assert.equal((await alex("/chess/api/me/settings", { method: "PUT", body: { pieceSet: "nope" } })).status, 400);
+  const pieces = await alex("/chess/api/me/settings", { method: "PUT", body: { pieceSet: "merida" } });
+  assert.equal(pieces.body.user.pieceSet, "merida");
+  assert.equal(pieces.body.user.boardTheme, "blue");
+  assert.equal((await alex("/chess/api/me")).body.user.pieceSet, "merida");
+  for (const set of PIECE_SETS.slice(1)) {
+    const css = await fetch(`${base}/chess/pieces/${set}.css`);
+    assert.equal(css.status, 200, set);
+    assert.equal((await css.text()).match(/\.cg-wrap piece\.\w+\.(white|black) \{/g).length, 12, set);
+  }
+  const previews = await (await fetch(`${base}/chess/pieces/previews.css`)).text();
+  for (const set of PIECE_SETS) assert.match(previews, new RegExp(`data-pieces="${set}"`));
   assert.deepEqual((await alex("/chess/api/players")).body.players, ["sam"]);
 
   const page = await alex("/chess/");
@@ -202,4 +216,19 @@ test("metrics", async (t) => {
   assert.match(text, /^homelab_chess_puzzles 5000$/m);
   assert.match(text, /^homelab_chess_games\{mode="local",status="active"\} 1$/m);
   assert.match(text, /^# TYPE homelab_chess_moves_total counter$/m);
+});
+
+test("an older database gets the default piece set", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "games-pieces-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "games.sqlite");
+  const old = createDatabase(path);
+  ensureUser(old, "alice");
+  old.exec("ALTER TABLE users DROP COLUMN piece_set");
+  old.close();
+  for (let start = 0; start < 2; start += 1) {
+    const database = createDatabase(path);
+    assert.equal(ensureUser(database, "alice").piece_set, "cburnett");
+    database.close();
+  }
 });
