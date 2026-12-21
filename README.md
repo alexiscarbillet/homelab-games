@@ -1,7 +1,9 @@
 # homelab-games
 
 The household's games in one app, with one account for all of them: a landing page to pick a
-game (and read its rules), then
+game (and read its rules), filtered by category (Today, Play together, Words, Languages, Board
+games, Numbers and logic, Cards; a game can be in several, Word tiles is in Play together, Words
+and Board games), then
 
 | Game | Path | What |
 | --- | --- | --- |
@@ -18,6 +20,9 @@ game (and read its rules), then
 | Crossword | `/crossword/` | A new criss-cross grid with clues each time, by theme (EN, FR, ES) |
 | Word search | `/wordsearch/` | Themed words hidden in a grid, three difficulties (EN, FR, ES) |
 | Hangman | `/hangman/` | Guess the word; the clue as a hint (EN, FR, ES) |
+| Matching words | `/matching/` | Pair words with their translations, three rounds (EN, FR, ES, IT, RU) |
+| Vocabulary quiz | `/vocabquiz/` | A word and four meanings, ten questions (EN, FR, ES, IT, RU) |
+| Flashcards | `/flashcards/` | A deck to go through, "I knew it" or "again" (EN, FR, ES, IT, RU) |
 | Tic-tac-toe | `/tictactoe/` | Against the computer (easy, medium, unbeatable) or two players |
 | Number target | `/numbers/` | Six numbers, a three-digit target, + − × ÷; the solver shows the best answer |
 | Minesweeper | `/minesweeper/` | Three sizes; the first square is always safe |
@@ -102,6 +107,17 @@ Content-Security-Policy (`script-src 'self'`, no inline styles or scripts).
   dependencies only). CI rebuilds them and fails if they differ.
 - Letters are written without accents on boards (É → E, Ç → C, Œ → OE), as in French and
   Spanish crosswords; Spanish keeps Ñ. Displayed words keep their accents.
+
+### Languages (EN, FR, ES, IT, RU)
+
+- `src/words/vocab.js`: 14 themes of 12 words in the five languages, written for this app;
+  French, Spanish and Italian nouns keep their article. Used by matching, the vocabulary quiz
+  and flashcards, between any two of the languages.
+- Russian words show a Latin reading under them (computed, `transliterate`).
+- Words are read aloud with the browser's speech synthesis (`public/vocab.js`), when the device
+  has a voice for the language; nothing is sent anywhere.
+- These games keep their two languages in the play's state: the `plays.lang` column is for
+  the EN/FR/ES word games.
 
 ### Word tiles
 
@@ -195,7 +211,8 @@ every game), `GET /healthz`, `GET /metrics` (on `METRICS_PORT` when set).
 
 Play actions: word search `find {from, to}`; crossword `save|check|reveal {fill, r, c \| clue}`;
 hangman `guess {letter}`, `hint`; word tiles `play {tiles}`, `check {tiles}`, `hint`,
-`exchange {letters}`, `pass`, `resign`; tic-tac-toe `move {cell}`; number target
+`exchange {letters}`, `pass`, `resign`; matching `match {left, right}`; vocabulary quiz
+`answer {choice}`; flashcards `flip`, `known`, `again`; tic-tac-toe `move {cell}`; number target
 `answer {steps, value}`; checkers, four in a row and
 reversi `move {move}`; crazy 8 `play {card, suit?}`, `draw`, `pass`; rami `draw {from: stock|discard}`,
 `meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; the other actions

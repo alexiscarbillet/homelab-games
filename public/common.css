@@ -106,6 +106,7 @@ label.field { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--muted)
 .icon-fourinarow { background: #2b59c3; } .icon-checkers { background: #8a5a3c; } .icon-reversi { background: #24804a; }
 .icon-seabattle { background: #1c5f8f; } .icon-dailyword { background: #2c7a43; } .icon-minesweeper { background: #56607a; }
 .icon-merge { background: #b35a12; } .icon-nonogram { background: #3d4560; } .icon-solitaire { background: #a52a2a; }
+.icon-matching { background: #0f7b8a; } .icon-vocabquiz { background: #7b3fa0; } .icon-flashcards { background: #c2410c; }
 .themes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 
 /* Word search */
@@ -415,3 +416,34 @@ button.meld:not(:disabled) { cursor: pointer; border-color: var(--accent); box-s
 .daily-results h2 { margin: 0 0 0.4rem; font-size: 1rem; }
 .daily-results p { margin: 0; }
 .daily-others { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; gap: 0.25rem; }
+
+/* Language games: matching, vocabulary quiz, flashcards (public/vocab.js) */
+.swap { align-self: end; padding: 0.5rem 0.6rem; }
+.vocab-word { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; vertical-align: middle; position: relative; }
+.vocab-word .say { position: absolute; right: -1.9rem; top: 0; font: inherit; font-size: 0.85rem; border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 0.1rem 0.3rem; }
+.vocab-list .vocab-word { margin-right: 1.8rem; }
+.vocab-reading { font-size: 0.75em; color: var(--muted); font-style: italic; }
+.vocab-word.big { font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: 700; }
+.vocab-word.big .say { right: -2.4rem; font-size: 1.1rem; }
+.vocab-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.vocab-list li.good > span:first-child { color: var(--good); font-weight: 700; }
+.vocab-list li.bad > span:first-child { color: var(--bad); font-weight: 700; }
+.match-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 640px; }
+.match-col { display: grid; gap: 0.5rem; align-content: start; }
+.match-tile { font: inherit; text-align: left; padding: 0.7rem 0.9rem; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; min-height: 3.2rem; }
+.match-tile:hover:not(:disabled) { border-color: var(--line-strong); }
+.match-tile.picked { border-color: var(--accent); background: var(--accent-soft); }
+.match-tile.wrong { border-color: var(--bad); animation: shake 0.3s; }
+.match-tile.done { opacity: 0.35; border-style: dashed; cursor: default; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .match-tile.wrong { animation: none; } }
+.quiz-card { max-width: 640px; align-items: flex-start; }
+.quiz-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; max-width: 640px; }
+.quiz-choice { text-align: left; padding: 0.8rem 1rem; }
+.quiz-choice.right { border-color: var(--good); background: var(--good); color: #fff; opacity: 1; }
+.quiz-choice.wrong { border-color: var(--bad); background: var(--bad); color: #fff; opacity: 1; }
+.quiz-choice.right .vocab-reading, .quiz-choice.wrong .vocab-reading { color: inherit; }
+.flashcard { max-width: 520px; min-height: 12rem; padding: 1.5rem 3rem 1.5rem 1.5rem; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; align-content: center; gap: 1rem; cursor: pointer; box-shadow: 0 2px 10px rgb(0 0 0 / 8%); }
+.flashcard.flipped { cursor: default; border-color: var(--accent); }
+.flashcard .answer { color: var(--accent); border-top: 1px solid var(--line); padding-top: 1rem; }
+.button.bad { border-color: var(--bad); color: var(--bad); }

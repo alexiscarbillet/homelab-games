@@ -19,6 +19,7 @@ import { playGame, playMetrics } from "./plays.js";
 import { wordsearch } from "./play/wordsearch.js";
 import { crossword } from "./play/crossword.js";
 import { hangman } from "./play/hangman.js";
+import { flashcards, matching, vocabquiz } from "./play/vocab.js";
 import { tictactoe } from "./play/tictactoe.js";
 import { tiles } from "./tiles/game.js";
 import { numbers } from "./play/numbers.js";
@@ -46,6 +47,7 @@ const LANDING = new Map([
   ["/versus.js", [resolve(ROOT, "public/versus.js"), JS]],
   ["/rules.js", [resolve(ROOT, "public/rules.js"), JS]],
   ["/cards.js", [resolve(ROOT, "public/cards.js"), JS]],
+  ["/vocab.js", [resolve(ROOT, "public/vocab.js"), JS]],
   ["/common.css", [resolve(ROOT, "public/common.css"), "text/css; charset=utf-8"]],
   ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]],
   ["/icon-192.png", [resolve(ROOT, "public/icon-192.png"), "image/png"]],
@@ -66,7 +68,8 @@ export function createApp({
   const context = { database, clock, root: ROOT, hub };
   const plays = [
     wordsearch, crossword, hangman, tiles, tictactoe, numbers,
-    fourinarow, checkers, reversi, seabattle, crazyeights, rami, minesweeper, merge, nonogram, solitaire
+    fourinarow, checkers, reversi, seabattle, crazyeights, rami, minesweeper, merge, nonogram, solitaire,
+    matching, vocabquiz, flashcards
   ].map((engine) => playGame(engine, context));
   const games = new Map([chess(context), sudoku(context), daily(context), ...plays].map((g) => [g.id, g]));
   // With METRICS_PORT set, /metrics is served only there (createMetricsServer): the app port is

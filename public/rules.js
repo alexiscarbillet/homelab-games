@@ -92,6 +92,45 @@ export const RULES = {
       ]]
     ]
   },
+  matching: {
+    title: "Matching words",
+    intro: "Pair each word with its translation, in any two of English, French, Spanish, Italian and Russian.",
+    sections: [
+      ["Playing", [
+        "Tap a word on one side, then its translation on the other. A right pair fades out; a wrong one shakes.",
+        "Rounds of 4 pairs on easy, 5 on medium, 6 on hard: three rounds, or two when one theme has too few words for three.",
+        "Each word is read aloud when you tap it (your device's own voice, if it has one for that language)."
+      ]],
+      ["Score", [
+        "Two points a pair, one point off for each mistake.",
+        "Russian words show their reading in Latin letters under them."
+      ]]
+    ]
+  },
+  vocabquiz: {
+    title: "Vocabulary quiz",
+    intro: "A word, and four translations to choose from. Ten questions.",
+    sections: [
+      ["Playing", [
+        "Pick the right meaning, or press 1 to 4. The right answer is shown and read aloud before the next question.",
+        "Easy mixes the choices from every theme; medium and hard take them from the word's own theme, so they look alike.",
+        "Words seen in your last games come back last, so new ones come first."
+      ]],
+      ["Score", ["One point a right answer; the review at the end shows what you missed."]]
+    ]
+  },
+  flashcards: {
+    title: "Flashcards",
+    intro: "Go through a deck of words: think of the translation, turn the card, and say whether you knew it.",
+    sections: [
+      ["Playing", [
+        "Turn over (or Space) shows the answer and reads it aloud.",
+        "I knew it (or 2) takes the card out. Again (or 1) puts it back three cards on.",
+        "Decks of 8 cards on easy, 12 on medium, 20 on hard."
+      ]],
+      ["Score", ["The cards known at first sight. The ones that needed another go are listed at the end, to practise."]]
+    ]
+  },
   hangman: {
     title: "Hangman",
     intro: "Guess the hidden word one letter at a time before the drawing is finished.",
