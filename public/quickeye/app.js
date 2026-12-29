@@ -9,16 +9,14 @@ const clock = stopwatch($("#timer"));
 let game = null;
 let people = null;
 let busy = false;
-let queue = Promise.resolve();
 let counting = 0;        // 3, 2, 1, then 0: the cards show
 let countTimer;
-const lockTimers = new Map();
+let lockTimer;
 let note = "";           // what the last tap did
 let drawn = null;        // the round on screen
 let drawnAt = 0;
 
 const named = (symbol) => `${SYMBOLS[symbol][1]} ${SYMBOLS[symbol][0]}`;
-const person = (side) => `Player ${side + 1}`;
 const playing = () => game?.status === "playing";
 
 function drawCard(node, card) {
@@ -38,48 +36,39 @@ function statusText() {
   if (game.status === "won" && solo) {
     return `${game.total} cards in ${formatTime(game.elapsedSeconds)}, ${game.mistakes || "no"} mistake${game.mistakes === 1 ? "" : "s"}!`;
   }
-  if (game.kind === "local" && game.status === "finished") return `${person(game.winner)} wins!`;
-  if (game.kind !== "match" && !playing()) return "Given up.";
+  if (solo && !playing()) return "Given up.";
   if (!playing()) {
     const why = game.termination === "resigned" ? " by resignation" : "";
     return game.status === "won" ? `You win${why}!` : `${game.opponent} wins${why}.`;
   }
-  if (game.kind === "match" && !game.started) {
+  if (!solo && !game.started) {
     return game.ready ? `Waiting for ${game.opponent} to be ready` : `Play this when ${game.opponent} is there too. Ready?`;
   }
   if (counting) return "Get ready";
   if (note) return note;
-  if (!game.last) return game.kind === "local" ? "Tap your own card: which symbol is on the middle one too?" : "Which symbol is on both cards?";
-  if (game.kind === "local") return `${person(game.last.side)} found the ${named(game.last.symbol)}`;
+  if (!game.last) return "Which symbol is on both cards?";
   return `${game.last.you ? "You" : game.opponent} found the ${named(game.last.symbol)}`;
 }
 
 function render() {
   const solo = game.kind === "solo";
   $("#game").hidden = false;
-  const local = game.kind === "local";
-  $("#versus").textContent = solo ? "Against the clock" : local ? `This device, first to ${game.goal}` : `Against ${game.opponent}, first to ${game.goal}`;
-  $("#score").textContent = solo ? `${game.found} of ${game.total}`
-    : local ? `${person(1)}: ${game.scores[1]} · ${person(0)}: ${game.scores[0]}` : `You ${game.scores.you} · ${game.opponent} ${game.scores.them}`;
+  $("#versus").textContent = solo ? "Against the clock" : `Against ${game.opponent}, first to ${game.goal}`;
+  $("#score").textContent = solo ? `${game.found} of ${game.total}` : `You ${game.scores.you} · ${game.opponent} ${game.scores.them}`;
   $("#timer").hidden = !solo;
   const line = $("#status");
   line.className = `status-line ${{ won: "good", lost: "bad" }[game.status] ?? ""}`;
   line.textContent = statusText();
-  $("#ready-row").hidden = game.kind !== "match" || !playing() || game.ready;
+  $("#ready-row").hidden = solo || !playing() || game.ready;
   $("#resign").hidden = !playing();
   $("#count").hidden = !counting;
   $("#count").textContent = counting || "";
   const shown = Boolean(game.cards) && !counting;
   $("#cards").hidden = !shown;
-  $("#cards").classList.toggle("local", local);
-  $("#theirs-box").hidden = !local;
-  $("#pile-title").hidden = local;
-  $("#mine-title").hidden = local;
   const key = shown ? `${game.id} ${game.round}` : null;
   if (key && key !== drawn) {
     drawCard($("#pile"), game.cards.pile);
-    drawCard($("#mine"), local ? game.cards.hands[0] : game.cards.mine);
-    if (local) drawCard($("#theirs"), game.cards.hands[1]);
+    drawCard($("#mine"), game.cards.mine);
     drawnAt = performance.now();
   }
   drawn = key;
@@ -96,16 +85,15 @@ function countdown(from) {
   if ($("#game").getBoundingClientRect().bottom > innerHeight) $("#game").scrollIntoView();
 }
 
-// Blocks one player's card on a shared device, all of them otherwise.
-function lock(ms, node = $("#cards")) {
-  clearTimeout(lockTimers.get(node));
-  node.classList.toggle("locked", ms > 0);
+function lock(ms) {
+  clearTimeout(lockTimer);
+  $("#cards").classList.toggle("locked", ms > 0);
   if (ms > 0) {
-    lockTimers.set(node, setTimeout(() => {
+    lockTimer = setTimeout(() => {
       note = "";
-      lock(0, node);
+      lock(0);
       render();
-    }, ms));
+    }, ms);
   }
 }
 
@@ -114,10 +102,10 @@ function open(next) {
   clearTimeout(countTimer);
   counting = 0;
   note = "";
-  for (const node of [$("#cards"), $("#mine"), $("#theirs")]) lock(0, node);
+  lock(0);
   clock.stop();
   game = next;
-  if (game.kind !== "match" && playing()) {
+  if (game.kind === "solo" && playing()) {
     $("#timer").textContent = formatTime(game.elapsedSeconds);
     countdown(3);
   } else render();
@@ -167,28 +155,17 @@ async function send(body) {
 
 $("#cards").addEventListener("click", async (event) => {
   const button = event.target.closest(".qe-symbol");
-  if (!button || !game.cards || button.closest(".locked")) return;
+  if (!button || !game.cards || $("#cards").classList.contains("locked")) return;
   if (performance.now() - drawnAt < SETTLE_MS) return;
   const symbol = Number(button.dataset.symbol);
-  const card = button.closest(".qe-card");
-  const body = { action: "tap", symbol, round: game.round };
-  let reply;
-  if (game.kind === "local") {
-    // Only a player's own card says who tapped. Two taps at once wait for each other: the
-    // second one is then too late.
-    const { side } = card.dataset;
-    if (side === undefined) return;
-    const { id } = game;
-    queue = queue.then(() => (game.id === id ? send({ ...body, side: Number(side) }) : null));
-    reply = await queue;
-  } else reply = await send(body);
+  const reply = await send({ action: "tap", symbol, round: game.round });
   if (!reply?.wait || !playing()) return;
   if (reply.right === false) {
-    note = `${game.kind === "local" ? `${person(Number(card.dataset.side))}: not` : "Not"} the ${named(symbol)}, wait two seconds`;
+    note = `Not the ${named(symbol)}, wait two seconds`;
     button.classList.add("wrong");
     setTimeout(() => button.classList.remove("wrong"), reply.wait);
   }
-  lock(reply.wait, game.kind === "local" ? card : undefined);
+  lock(reply.wait);
   render();
 });
 $("#ready").addEventListener("click", () => send({ action: "ready" }));
@@ -230,9 +207,8 @@ async function main() {
         open(await people.create(picked.mode.slice(5), { goal: Number(picked.goal) }));
         return;
       }
-      const going = playing() && (game.kind === "local" ? game.scores.some(Boolean) : game.kind === "solo" && game.found);
-      if (going && !confirm("Start a new game? The one in progress counts as lost.")) return;
-      const { play } = await api("api/new", { method: "POST", body: picked.mode === "local" ? { mode: "local", goal: Number(picked.goal) } : { level: picked.level } });
+      if (game?.kind === "solo" && playing() && game.found && !confirm("Start a new game? The one in progress counts as lost.")) return;
+      const { play } = await api("api/new", { method: "POST", body: { level: picked.level } });
       people.select(null);
       open(play);
       refreshStats().catch(() => {});

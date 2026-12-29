@@ -84,18 +84,5 @@ test("quick eye race: both ready, the first tap counts, the block is one side's 
     assert.deepEqual(tap(1, shared(view(1).cards)[0]).over, { winner: 1 });
     assert.equal(match.view(state, 0, true).cards, null);
   }
-  const { state } = quickeye.create({ mode: "local", goal: 5 });
-  const view = () => quickeye.view(state, "playing");
-  const tap = (side, symbol, { round } = view()) => quickeye.act(state, { action: "tap", side, symbol, round });
-  const find = (side) => shared({ mine: view().cards.hands[side], pile: view().cards.pile })[0];
-  assert.throws(() => tap(2, find(0)), { status: 400 });
-  const before = view();
-  const late = find(1);
-  assert.deepEqual(tap(0, find(0)).reply, { right: true });
-  assert.deepEqual(tap(1, late, before).reply, { late: true });
-  for (let n = 0; n < 4; n += 1) tap(1, find(1));
-  assert.equal(tap(1, find(1)).status, "finished");
-  const over = quickeye.view(state, "finished");
-  assert.deepEqual([over.winner, over.scores, over.cards], [1, [1, 5], null]);
   assert.throws(() => match.create({ goal: 50 }), { status: 400 });
 });

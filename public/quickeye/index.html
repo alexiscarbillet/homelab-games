@@ -32,7 +32,7 @@
     <main class="stack">
       <form class="card row" id="setup">
         <label class="field">Play
-          <select id="mode"><option value="solo">Alone, against the clock</option><option value="local">Two players, this device</option></select>
+          <select id="mode"><option value="solo">Alone, against the clock</option></select>
         </label>
         <label class="field" id="level-field">Length
           <select id="level"><option value="short">10 cards</option><option value="medium">20 cards</option><option value="long">40 cards</option></select>
@@ -54,9 +54,8 @@
         <div class="row" id="ready-row" hidden><button class="button primary" id="ready" type="button">I'm ready</button></div>
         <p class="qe-count" id="count" role="status" hidden></p>
         <div class="qe-cards" id="cards" hidden>
-          <div id="theirs-box" hidden><div class="qe-card" id="theirs" data-side="1" aria-label="Player 2's card" role="group"></div></div>
-          <div><h2 id="pile-title">The pile</h2><div class="qe-card" id="pile" aria-label="The pile" role="group"></div></div>
-          <div><h2 id="mine-title">Your card</h2><div class="qe-card" id="mine" data-side="0"></div></div>
+          <div><h2>The pile</h2><div class="qe-card" id="pile"></div></div>
+          <div><h2>Your card</h2><div class="qe-card" id="mine"></div></div>
         </div>
         <div class="row"><button class="button quiet" id="resign" type="button">Give up</button></div>
       </section>
