@@ -33,6 +33,7 @@ import { nonogram } from "./play/nonogram.js";
 import { solitaire } from "./play/solitaire.js";
 import { crazyeights } from "./play/crazyeights.js";
 import { rami } from "./play/rami.js";
+import { quickeye } from "./play/quickeye.js";
 import { daily } from "./daily.js";
 import { dailyMetrics } from "./dailypuzzle.js";
 import { createHub } from "./hub.js";
@@ -47,6 +48,7 @@ const LANDING = new Map([
   ["/versus.js", [resolve(ROOT, "public/versus.js"), JS]],
   ["/rules.js", [resolve(ROOT, "public/rules.js"), JS]],
   ["/cards.js", [resolve(ROOT, "public/cards.js"), JS]],
+  ["/symbols.js", [resolve(ROOT, "public/symbols.js"), JS]],
   ["/vocab.js", [resolve(ROOT, "public/vocab.js"), JS]],
   ["/common.css", [resolve(ROOT, "public/common.css"), "text/css; charset=utf-8"]],
   ["/favicon.svg", [resolve(ROOT, "public/favicon.svg"), "image/svg+xml"]],
@@ -68,7 +70,7 @@ export function createApp({
   const context = { database, clock, root: ROOT, hub };
   const plays = [
     wordsearch, crossword, hangman, tiles, tictactoe, numbers,
-    fourinarow, checkers, reversi, seabattle, crazyeights, rami, minesweeper, merge, nonogram, solitaire,
+    fourinarow, checkers, reversi, seabattle, crazyeights, rami, quickeye, minesweeper, merge, nonogram, solitaire,
     matching, vocabquiz, flashcards
   ].map((engine) => playGame(engine, context));
   const games = new Map([chess(context), sudoku(context), daily(context), ...plays].map((g) => [g.id, g]));

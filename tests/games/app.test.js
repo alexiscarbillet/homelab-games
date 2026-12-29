@@ -11,7 +11,7 @@ import { createDatabase, ensureUser } from "../../src/database.js";
 const CERT_HEADER = "X-Forwarded-Tls-Client-Cert-Info";
 const certificate = (name, role = "member") => encodeURIComponent(`Subject="OU=${role},CN=${name}"`);
 const PLAY_GAMES = ["wordsearch", "crossword", "hangman", "tiles", "tictactoe", "numbers", "fourinarow", "checkers", "reversi",
-  "seabattle", "crazyeights", "rami", "minesweeper", "merge", "nonogram", "solitaire", "matching", "vocabquiz", "flashcards"];
+  "seabattle", "crazyeights", "rami", "quickeye", "minesweeper", "merge", "nonogram", "solitaire", "matching", "vocabquiz", "flashcards"];
 
 async function startApp(t) {
   const directory = await mkdtemp(join(tmpdir(), "homelab-games-test-"));
@@ -106,6 +106,7 @@ test("play games: create, move, give up, stats and privacy", async (t) => {
     seabattle: { difficulty: "medium" },
     crazyeights: { difficulty: "hard", first: "computer" },
     rami: { difficulty: "easy" },
+    quickeye: { level: "short" },
     minesweeper: { level: "medium" },
     merge: {},
     nonogram: { kind: "picture" },

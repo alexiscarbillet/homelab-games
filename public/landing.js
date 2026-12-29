@@ -45,6 +45,8 @@ const GAMES = [
     text: "Match the suit or the rank; an 8 changes the suit. Against someone, or the computer." },
   { id: "rami", cats: ["together", "cards"], title: "Rami", icon: "♣",
     text: "French rummy: sets and runs, jokers, 51 points to open. Against someone, or the computer." },
+  { id: "quickeye", cats: ["together", "cards"], title: "Quick eye", icon: "◉",
+    text: "Any two cards share one symbol: spot it first. A race against someone, or the clock." },
   { id: "crossword", cats: ["words"], title: "Crossword", icon: "✚", langs: true,
     text: "A fresh criss-cross grid every time, with clues, by theme." },
   { id: "wordsearch", cats: ["words"], title: "Word search", icon: "⌕", langs: true,

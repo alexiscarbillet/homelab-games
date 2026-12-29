@@ -15,6 +15,7 @@ and Board games), then
 | Sea battle | `/seabattle/` | Hide five ships and find theirs, against another account or the computer |
 | Crazy 8 | `/crazyeights/` | Family rules (8 names the suit, 2 makes the other draw, jack and ace play again), against another account or the computer |
 | Rami | `/rami/` | French rummy: two packs and four jokers, 51 points to open, against another account or the computer |
+| Quick eye | `/quickeye/` | Any two cards share one symbol: spot it first, in a live race against another account, or alone against the clock |
 | Word tiles | `/tiles/` | A crossword tile game against another account or the computer (EN, FR, ES) |
 | Word of the day | `/dailyword/` | Five letters, six tries, the same word for everyone each day (EN, FR, ES) |
 | Crossword | `/crossword/` | A new criss-cross grid with clues each time, by theme (EN, FR, ES) |
@@ -76,7 +77,7 @@ Content-Security-Policy (`script-src 'self'`, no inline styles or scripts).
   Each engine has `create`, `act` and `view`; `POST /<game>/api/plays/:id {action: "give-up"}`
   works for all. Starting a new game counts an unfinished one as lost.
 - Games between two accounts (`src/matches.js`, table `matches`) work for every engine with a
-  `match`: checkers, four in a row, reversi, sea battle, crazy 8, rami and word tiles. Each player sees only
+  `match`: checkers, four in a row, reversi, sea battle, crazy 8, rami, quick eye and word tiles. Each player sees only
   their own view (the other fleet, rack or hand stays on the server), moves arrive live over
   Server-Sent Events (`src/hub.js`, shared with chess), and the landing page says when it is
   your turn. `src/versus.js` builds an engine from a set of board rules, with the computer's
@@ -137,6 +138,14 @@ rami 52-103 the second pack and 104-107 the jokers. Rami checks melds in `readMe
 the joker and the ace itself, so the page only sends card ids); its computer finds the best
 melds in its hand with a bounded search (`plan`). If rami's stock runs out three times, or after
 300 turns, the game is a draw.
+
+### Quick eye
+
+57 cards of 8 symbols, built as the projective plane of order 7 (`allCards`), so any two cards
+share exactly one. The symbols are emoji (`public/symbols.js`), drawn by each device's own font.
+In a race both sides may tap at any time and the server takes the first right one: a tap names
+the `round` it was made on, so one that comes too late costs nothing. The two-second block after
+a wrong symbol is kept by the server too; the 3-2-1 countdown is only in the page.
 
 ### Number target
 
@@ -215,7 +224,7 @@ hangman `guess {letter}`, `hint`; word tiles `play {tiles}`, `check {tiles}`, `h
 `answer {choice}`; flashcards `flip`, `known`, `again`; tic-tac-toe `move {cell}`; number target
 `answer {steps, value}`; checkers, four in a row and
 reversi `move {move}`; crazy 8 `play {card, suit?}`, `draw`, `pass`; rami `draw {from: stock|discard}`,
-`meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; the other actions
+`meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; quick eye `tap {symbol, round}`, and `ready` in a match; the other actions
 are at the top of, or in `act` of, each `src/play/*.js`.
 
 Metrics: `homelab_games_*` (database, users, dictionaries loaded, `plays{game,status}`,
