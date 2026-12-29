@@ -212,6 +212,20 @@ export const RULES = {
       TOGETHER
     ]]]
   },
+  quickeye: {
+    title: "Quick eye",
+    intro: "Two cards always have exactly one symbol in common. Find it as fast as you can.",
+    sections: [["Playing", [
+      "Tap the symbol that is on both your card and the pile's, on either card. It can be bigger, smaller or turned round.",
+      "The pile's card then becomes yours, and the pile shows a new one.",
+      "A wrong symbol blocks your taps for two seconds."
+    ]], ["Alone", [
+      "Clear 10, 20 or 40 cards. The clock keeps running while you are blocked; your best time for each length is kept."
+    ]], ["Against someone", [
+      "Pick their name, each on your own device, and both press I'm ready. You have different cards and share the pile: the first to find their symbol takes the point.",
+      "The first to 5, 10 or 15 points wins. It is a race, so play it while you are both there: the cards do not wait."
+    ]]]
+  },
   dailyword: {
     title: "Word of the day",
     intro: "Find the five-letter word in six tries. Everyone gets the same one, and a new one comes at midnight.",

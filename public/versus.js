@@ -29,7 +29,9 @@ export async function lobby({ onOpen, onUpdate }) {
       record ? el("p", { class: "muted small", text: `Won ${record.won} · lost ${record.lost} · drawn ${record.drawn}` }) : null);
   }
 
+  // The answer to a move can come after a newer update.
   function store(match) {
+    if (matches.get(match.id)?.version > match.version) return;
     matches.set(match.id, match);
     render();
   }
@@ -75,8 +77,9 @@ export async function lobby({ onOpen, onUpdate }) {
       store(match);
       return match;
     },
+    // The move is refused if the game changed meanwhile, unless body has version: undefined.
     async act(match, body) {
-      const result = await api(`api/matches/${match.id}`, { method: "POST", body: { ...body, version: match.version } });
+      const result = await api(`api/matches/${match.id}`, { method: "POST", body: { version: match.version, ...body } });
       store(result.match);
       return result;
     },
