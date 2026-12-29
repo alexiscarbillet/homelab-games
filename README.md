@@ -1,7 +1,7 @@
 # homelab-games
 
 The household's games in one app, with one account for all of them: a landing page to pick a
-game (and read its rules), filtered by category (Today, Play together, Words, Languages, Board
+game (and read its rules), with a search by name or category, filtered by category (Today, Play together, Words, Languages, Board
 games, Numbers and logic, Cards; a game can be in several, Word tiles is in Play together, Words
 and Board games), then
 
@@ -15,7 +15,7 @@ and Board games), then
 | Sea battle | `/seabattle/` | Hide five ships and find theirs, against another account or the computer |
 | Crazy 8 | `/crazyeights/` | Family rules (8 names the suit, 2 makes the other draw, jack and ace play again), against another account or the computer |
 | Rami | `/rami/` | French rummy: two packs and four jokers, 51 points to open, against another account or the computer |
-| Quick eye | `/quickeye/` | Any two cards share one symbol: spot it first, in a live race against another account, or alone against the clock |
+| Quick eye | `/quickeye/` | Any two cards share one symbol: spot it first, in a live race against another account or on one device, or alone against the clock |
 | Word tiles | `/tiles/` | A crossword tile game against another account or the computer (EN, FR, ES) |
 | Word of the day | `/dailyword/` | Five letters, six tries, the same word for everyone each day (EN, FR, ES) |
 | Crossword | `/crossword/` | A new criss-cross grid with clues each time, by theme (EN, FR, ES) |
@@ -224,7 +224,7 @@ hangman `guess {letter}`, `hint`; word tiles `play {tiles}`, `check {tiles}`, `h
 `answer {choice}`; flashcards `flip`, `known`, `again`; tic-tac-toe `move {cell}`; number target
 `answer {steps, value}`; checkers, four in a row and
 reversi `move {move}`; crazy 8 `play {card, suit?}`, `draw`, `pass`; rami `draw {from: stock|discard}`,
-`meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; quick eye `tap {symbol, round}`, and `ready` in a match; the other actions
+`meld {melds}`, `add {meld, cards}`, `swap {meld, card}`, `discard {card}`; sea battle `suggest`, `place {ships}`, `fire {cell}`; quick eye `tap {symbol, round, side?}` (`side` on one device), and `ready` in a match; the other actions
 are at the top of, or in `act` of, each `src/play/*.js`.
 
 Metrics: `homelab_games_*` (database, users, dictionaries loaded, `plays{game,status}`,

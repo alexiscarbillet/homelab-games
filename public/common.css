@@ -250,10 +250,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .qe-card { position: relative; width: min(86vw, 460px, max(34svh, 200px)); aspect-ratio: 1; border-radius: 50%; background: #fffdf7; border: 3px solid var(--line-strong); container-type: inline-size; touch-action: manipulation; }
 .qe-symbol { position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #222; line-height: 1; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .qe-symbol.wrong { background: #f5b5b5; }
-.qe-cards.locked .qe-card { opacity: 0.45; border-color: var(--bad); }
-.qe-cards.locked .qe-symbol { cursor: not-allowed; }
+.qe-cards.locked .qe-card, .qe-card.locked { opacity: 0.45; border-color: var(--bad); }
+.qe-cards.locked .qe-symbol, .qe-card.locked .qe-symbol { cursor: not-allowed; }
+/* One device between two people: the far card is turned towards the player on the other side. */
+.qe-cards.local { flex-direction: column; align-items: center; }
+#theirs { transform: rotate(180deg); }
+.local #pile .qe-symbol { cursor: default; }
 .qe-count { margin: 0; min-height: 12rem; display: grid; place-items: center; font-size: 5rem; font-weight: 700; color: var(--accent); }
 @media (min-width: 860px) { .qe-card { width: min(40vw, 460px, max(55vh, 240px)); } }
+.qe-cards.local .qe-card { width: min(86vw, 460px, max(25svh, 130px)); }
 
 /* Sea battle */
 .sb-grids { display: flex; flex-wrap: wrap; gap: 1.2rem; }
@@ -383,6 +388,7 @@ button.pc.back { cursor: pointer; font-weight: 700; }
 .nav a.active, .nav a:hover { color: var(--text); background: var(--surface-2); }
 .badge { background: var(--accent); color: var(--accent-text); border-radius: 99px; padding: 0 0.45rem; font-size: 0.8rem; font-weight: 700; }
 .back { color: var(--muted); text-decoration: none; display: inline-block; margin-bottom: 0.6rem; }
+.search { display: block; width: 100%; max-width: 420px; padding: 0.6rem 0.9rem; border-radius: 99px; background: var(--surface); }
 .filters { display: flex; gap: 0.3rem; margin: 1rem 0 0.4rem; flex-wrap: wrap; }
 .filters button { font: inherit; border: 1px solid var(--line); padding: 0.35rem 0.9rem; border-radius: 99px; cursor: pointer; background: var(--surface); color: var(--muted); }
 .filters button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }

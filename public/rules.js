@@ -221,8 +221,10 @@ export const RULES = {
       "A wrong symbol blocks your taps for two seconds."
     ]], ["Alone", [
       "Clear 10, 20 or 40 cards. The clock keeps running while you are blocked; your best time for each length is kept."
-    ]], ["Against someone", [
-      "Pick their name, each on your own device, and both press I'm ready. You have different cards and share the pile: the first to find their symbol takes the point.",
+    ]], ["Two players, this device", [
+      "Put it flat between you: a card each, turned towards you, and the pile in the middle. Tap the shared symbol on your own card."
+    ]], ["Against someone on their device", [
+      "Their name is in the list once they have opened this site with their own certificate. Pick it, and both press I'm ready. You have different cards and share the pile: the first to find their symbol takes the point.",
       "The first to 5, 10 or 15 points wins. It is a race, so play it while you are both there: the cards do not wait."
     ]]]
   },
