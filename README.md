@@ -1,7 +1,7 @@
 # homelab-games
 
 The household's games in one app, with one account for all of them: a landing page to pick a
-game (and read its rules), filtered by category (Today, Play together, Words, Languages, Board
+game (and read its rules), with a search by name or category, filtered by category (Today, Play together, Words, Languages, Board
 games, Numbers and logic, Cards; a game can be in several, Word tiles is in Play together, Words
 and Board games), then
 

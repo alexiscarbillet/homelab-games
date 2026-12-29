@@ -113,6 +113,11 @@ function open(next) {
 
 // The game on screen changed: my own tap, or the other side's.
 function update(next) {
+  // An invitation opens by itself unless another game is going on.
+  if (next.kind === "match" && next.status === "playing" && !next.started && game?.id !== next.id && !playing()) {
+    people.select(next.id);
+    return open(next);
+  }
   if (game?.id !== next.id || next.version < game.version) return;
   const starts = next.kind === "match" && !game.started && next.started && next.status === "playing";
   game = next;
@@ -156,7 +161,7 @@ $("#cards").addEventListener("click", async (event) => {
   const reply = await send({ action: "tap", symbol, round: game.round });
   if (!reply?.wait || !playing()) return;
   if (reply.right === false) {
-    note = `Not the ${named(symbol)}: wait two seconds`;
+    note = `Not the ${named(symbol)}, wait two seconds`;
     button.classList.add("wrong");
     setTimeout(() => button.classList.remove("wrong"), reply.wait);
   }

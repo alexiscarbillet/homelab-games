@@ -383,6 +383,7 @@ button.pc.back { cursor: pointer; font-weight: 700; }
 .nav a.active, .nav a:hover { color: var(--text); background: var(--surface-2); }
 .badge { background: var(--accent); color: var(--accent-text); border-radius: 99px; padding: 0 0.45rem; font-size: 0.8rem; font-weight: 700; }
 .back { color: var(--muted); text-decoration: none; display: inline-block; margin-bottom: 0.6rem; }
+.search { display: block; width: 100%; max-width: 420px; padding: 0.6rem 0.9rem; border-radius: 99px; background: var(--surface); }
 .filters { display: flex; gap: 0.3rem; margin: 1rem 0 0.4rem; flex-wrap: wrap; }
 .filters button { font: inherit; border: 1px solid var(--line); padding: 0.35rem 0.9rem; border-radius: 99px; cursor: pointer; background: var(--surface); color: var(--muted); }
 .filters button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }

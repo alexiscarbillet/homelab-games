@@ -13,8 +13,20 @@ export async function lobby({ onOpen, onUpdate }) {
   let record = null;
   let current = null;
 
-  const { players } = await api("api/players");
-  for (const name of players) $("#mode").append(el("option", { value: `with:${name}`, text: `${name}, on their device` }));
+  // An account exists once its person has opened the site, so newcomers are added as they come.
+  const known = new Set();
+  async function addPlayers() {
+    const { players } = await api("api/players");
+    for (const name of players) {
+      if (known.has(name)) continue;
+      known.add(name);
+      $("#mode").append(el("option", { value: `with:${name}`, text: `${name}, on their device` }));
+    }
+    const nobody = $("#mode option[value='']");
+    if (known.size) nobody?.remove();
+    else if (!nobody) $("#mode").append(el("option", { value: "", disabled: true, text: "Others: once they open this site" }));
+  }
+  setInterval(() => { if (!known.size && !document.hidden) addPlayers().catch(() => {}); }, 10000);
 
   function render() {
     const list = [...matches.values()].sort((a, b) =>
@@ -37,7 +49,7 @@ export async function lobby({ onOpen, onUpdate }) {
   }
 
   async function refresh() {
-    const data = await api("api/matches");
+    const [data] = await Promise.all([api("api/matches"), addPlayers()]);
     matches.clear();
     for (const m of data.matches) matches.set(m.id, m);
     record = data.record;
@@ -56,11 +68,11 @@ export async function lobby({ onOpen, onUpdate }) {
       if (match.yourTurn) toast(`${match.opponent} is waiting for you in another game.`);
       return;
     }
-    const known = matches.get(match.id);
-    if (known && known.version > match.version) return;
+    const before = matches.get(match.id);
+    if (before && before.version > match.version) return;
     store(match);
     if (match.status !== "playing") quietly();
-    else if (!known && match.yourTurn) toast(`${match.opponent} started a game with you.`);
+    else if (!before && match.yourTurn) toast(`${match.opponent} started a game with you.`);
     onUpdate(match);
   });
   // A phone closes the connection when the page is in the background: catch up on return.

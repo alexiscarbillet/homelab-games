@@ -98,11 +98,27 @@ function card(game, stats) {
       el("button", { class: "button", type: "button", text: "Rules", onclick: () => showRules(game.id) })));
 }
 
-// The chips pick one category; "All" shows every category, a game in each of its own.
+// Without capitals, accents or dashes: "tic tac" finds Tic-tac-toe.
+const plain = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+// Every word typed must be in the game's name or in one of its categories' names.
+function searchGames(query) {
+  const words = plain(query).split(" ");
+  return GAMES.filter((game) => {
+    const names = plain([game.title, ...CATEGORIES.filter(([id]) => game.cats.includes(id)).map(([, label]) => label)].join(" "));
+    return words.every((word) => names.includes(word));
+  });
+}
+
+// A search looks in every category. The chips pick one category; "All" shows every category, a game in each of its own.
 function renderGames(summary) {
   const saved = localStorage.getItem(FILTER_KEY);
-  const current = CATEGORIES.some(([id]) => id === saved) ? saved : "all";
+  const query = $("#search").value;
+  const searching = plain(query) !== "";
+  const current = searching ? null : CATEGORIES.some(([id]) => id === saved) ? saved : "all";
+  $("#search").oninput = () => renderGames(summary);
   const pick = (id) => {
+    $("#search").value = "";
     localStorage.setItem(FILTER_KEY, id);
     renderGames(summary);
   };
@@ -114,6 +130,12 @@ function renderGames(summary) {
     });
   };
   $("#filters").replaceChildren(chip("all", "All"), ...CATEGORIES.map(([id, label]) => chip(id, label)));
+  if (searching) {
+    const found = searchGames(query);
+    $("#games").replaceChildren(found.length ? el("div", { class: "games" }, found.map((game) => card(game, summary[game.id])))
+      : el("p", { class: "muted", role: "status", text: `No game or category called "${query.trim()}".` }));
+    return;
+  }
   const shown = current === "all" ? CATEGORIES : CATEGORIES.filter(([id]) => id === current);
   $("#games").replaceChildren(...shown.flatMap(([id, title]) => [
     current === "all" ? el("h2", { class: "games-group", text: title }) : null,
